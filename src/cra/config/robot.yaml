@@ -43,14 +43,16 @@ gng:
   error_decay: 0.995
 
 planning:
-  planner_mode: rrt # gng / rrt / combined; restart launch after changing.
+  planner_mode: combined # gng / rrt / combined; restart launch after changing.
   obstacle_safety_margin: 0.005
 
   astar:
-    mode: blocking # blocking / incremental; restart launch after changing.
+    mode: incremental # blocking / incremental; restart launch after changing.
     slice_budget_ms: 10.0 # Incremental only; one collision query can overrun this soft budget.
     slice_period_ms: 10.0 # Yield to ROS callbacks between search slices.
     max_operations_per_slice: 2048
+    fallback_on_timeout: true # Combined + incremental only; false keeps fallback on NO_GRAPH_PATH.
+    fallback_after_s: 10.0 # Shared A* time across snapshot retries for the same planning request.
 
   visualization:
     workspace_graph_rate_hz: 2.0 # Display only; collision checks keep their normal scheduling.

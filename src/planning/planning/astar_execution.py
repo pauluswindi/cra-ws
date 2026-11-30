@@ -15,7 +15,15 @@ def astar_settings(planning):
     mode = settings.get('mode', 'blocking')
     if mode not in ('blocking', 'incremental'):
         raise ValueError('planning.astar.mode must be blocking or incremental')
-    result = {'mode': mode}
+    fallback_on_timeout = settings.get('fallback_on_timeout', False)
+    if not isinstance(fallback_on_timeout, bool):
+        raise ValueError('planning.astar.fallback_on_timeout must be a boolean')
+    fallback_after_s = settings.get('fallback_after_s', 10.)
+    if (isinstance(fallback_after_s, bool) or not isinstance(fallback_after_s, (int, float))
+            or not np.isfinite(fallback_after_s) or fallback_after_s <= 0.):
+        raise ValueError('planning.astar.fallback_after_s must be positive and finite')
+    result = dict(mode=mode, fallback_on_timeout=fallback_on_timeout,
+                  fallback_after_s=float(fallback_after_s))
     for name, default, minimum, maximum in (
         ('slice_budget_ms', 10., .1, 100.),
         ('slice_period_ms', 10., 1., 100.),

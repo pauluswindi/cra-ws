@@ -37,7 +37,9 @@ class SettingsTests(unittest.TestCase):
     def test_invalid_values_fail_at_startup(self):
         for values in ({'mode': 'rrt'}, {'mode': True}, {'slice_budget_ms': 0},
                        {'slice_period_ms': float('nan')}, {'max_operations_per_slice': 1.5},
-                       {'slice_budget_ms': True}, {'slice_period_ms': '10'}):
+                       {'slice_budget_ms': True}, {'slice_period_ms': '10'},
+                       {'fallback_on_timeout': 'true'}, {'fallback_after_s': True},
+                       {'fallback_after_s': 0}, {'fallback_after_s': float('inf')}):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 astar_settings({'astar': values})
         with self.assertRaises(ValueError):
@@ -153,7 +155,7 @@ class NativeExecutionTests(unittest.TestCase):
         output.__enter__()
         self.addCleanup(output.__exit__, None, None, None)
 
-    def manager(self, mode='incremental', gap=False):
+    def manager(self, mode='incremental', gap=False, **astar_overrides):
         planner = copy(self.base)
         planner.goal_selector = self.base.goal_selector.fork()
         checker = copy(self.base.collision_filter)
@@ -167,7 +169,7 @@ class NativeExecutionTests(unittest.TestCase):
         planner.planner.state_cache, planner.planner.edge_cache = {}, {}
         planner.planner.revision = None
         planner.astar_execution_config = astar_settings({'astar': {
-            'mode': mode, 'max_operations_per_slice': 1}})
+            'mode': mode, 'max_operations_per_slice': 1, **astar_overrides}})
         if gap:
             planner.joint_q = np.array([START, START + [.9, 0., 0., 0., 0.]])
             planner.joint_edges = np.empty((0, 2), dtype=np.int64)
@@ -219,14 +221,69 @@ class NativeExecutionTests(unittest.TestCase):
         self.assertFalse(manager.rrt_fallback_pending)
 
     def test_completed_graph_failure_can_request_rrt(self):
-        manager = self.manager(gap=True)
+        manager = self.manager(gap=True, fallback_on_timeout=True)
         self.assertEqual(manager.step().status, 'ASTAR_SEARCHING')
         for _ in range(10):
             manager.advance_graph_search()
             self.assertFalse(manager.rrt_fallback_pending)
         self.assertEqual(self.finish(manager).status, 'RRT_SEARCHING')
         self.assertTrue(manager.rrt_fallback_pending)
+        self.assertEqual(manager.rrt_trigger, 'NO_GRAPH_PATH')
         self.assertEqual(manager.graph_attempt_sequence, 1)
+
+    def refresh_inputs(self, manager, now):
+        self.now.return_value = now
+        manager.update_joint_state(manager.current_q)
+        manager.update_obstacles([])
+        manager.update_human_snapshot(FAR)
+
+    def test_timeout_survives_expired_snapshots_and_waits_for_live_inputs(self):
+        manager = self.manager(fallback_on_timeout=True)
+        self.assertEqual(manager.step().status, 'ASTAR_SEARCHING')
+        for now in (102.1, 104.2, 106.3, 108.4):
+            self.refresh_inputs(manager, now)
+            self.assertEqual(self.finish(manager).status, 'ASTAR_REPLANNING')
+            self.assertEqual(manager.last_graph_search['reason'], 'SNAPSHOT_EXPIRED')
+            self.assertEqual(manager.step().status, 'ASTAR_SEARCHING')
+            self.assertEqual(manager.graph_search_deadline, 110.)
+            self.assertFalse(manager.rrt_fallback_pending)
+
+        self.now.return_value = 110.
+        self.assertEqual(manager.step().status, 'WAITING_FOR_FEEDBACK')
+        self.assertFalse(manager.rrt_fallback_pending)
+        self.refresh_inputs(manager, 110.)
+        decision = manager.step()
+        self.assertEqual(decision.status, 'RRT_SEARCHING')
+        self.assertEqual(decision.action, 'NONE')
+        self.assertIsNone(manager.graph_search)
+        self.assertIsNone(manager.last_graph_failure)
+        self.assertEqual(manager.rrt_fallback_attempt['trigger'], 'ASTAR_BUDGET_EXHAUSTED')
+
+    def test_timeout_can_be_disabled_or_reset_by_a_new_target(self):
+        manager = self.manager(fallback_on_timeout=False, fallback_after_s=1.)
+        manager.step()
+        self.refresh_inputs(manager, 101.1)
+        self.assertEqual(manager.step().status, 'ASTAR_SEARCHING')
+        self.assertIsNone(manager.graph_search_deadline)
+        self.assertFalse(manager.rrt_fallback_pending)
+
+        manager = self.manager(fallback_on_timeout=True, fallback_after_s=1.)
+        manager.step()
+        self.refresh_inputs(manager, 101.7)
+        manager.update_target(manager.target_base + [.02, 0., 0.], [1., 1., 1.])
+        self.refresh_inputs(manager, 102.2)
+        self.assertEqual(manager.step().status, 'ASTAR_SEARCHING')
+        self.assertEqual(manager.graph_search_deadline, 103.2)
+        self.assertFalse(manager.rrt_fallback_pending)
+
+    def test_timeout_does_not_request_rrt_without_a_goal(self):
+        manager = self.manager(fallback_on_timeout=True, fallback_after_s=1.)
+        manager.step()
+        self.refresh_inputs(manager, 101.1)
+        with patch.object(manager.planner, 'select_goal', return_value=None) as select:
+            self.assertEqual(manager.step().status, 'GOAL_UNREACHABLE')
+        select.assert_called_once()
+        self.assertFalse(manager.rrt_fallback_pending)
 
     def test_target_change_closes_the_old_generator(self):
         manager = self.manager()

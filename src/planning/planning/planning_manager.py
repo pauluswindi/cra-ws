@@ -44,6 +44,8 @@ class PlanningManager:
         self.astar_config = getattr(path_planner, 'astar_execution_config', astar_settings({}))
         self.graph_search = None
         self.last_graph_search = None
+        # One deadline spans the snapshot jobs for the current planning request.
+        self.graph_search_deadline = None
         self.graph_workspace = (GraphSearchWorkspace(path_planner)
                                 if self.astar_config['mode'] == 'incremental' else None)
 
@@ -766,6 +768,7 @@ class PlanningManager:
 
         self.target_base = target_base.copy()
         self.target_generation += 1
+        self.graph_search_deadline = None
         self._cancel_rrt_refresh('TARGET_CHANGED')
         self.last_graph_failure = None
 
@@ -1393,14 +1396,33 @@ class PlanningManager:
         reason = self._graph_context_reason()
         if reason is not None:
             self._cancel_graph_search(reason)
-        elif self.graph_search is not None:
+        elif (self.graph_search is not None and
+              (self.graph_search_deadline is None or time.monotonic() < self.graph_search_deadline)):
             self.graph_search.advance()
 
     def _rrt_attempt_context(self):
-        return self.rrt_primary_attempt if self.planner_mode == 'rrt' else self.last_graph_failure
+        return self.rrt_primary_attempt or self.last_graph_failure
 
-    def _start_primary_rrt(self, goal):
-        """RRT-only path search uses a valid shared goal, never a fabricated graph failure."""
+    def _handoff_graph_timeout(self):
+        reason = 'ASTAR_BUDGET_EXHAUSTED'
+        self._cancel_graph_search(reason)
+        self.planning_required = False
+        if self.last_graph_search is not None:
+            self.last_graph_search['reason'] = reason
+        if not self.rrt_human_ready():
+            self._remember_human_block()
+            return self._decision(status='RRT_HUMAN_VISION_UNKNOWN')
+        goal = self.profiler.call(
+            'goal_selection', self.planner.select_goal, self.target_base,
+            self.goal_tolerance, self.target_clearance)
+        if goal is None:
+            self._remember_human_block()
+            return self._decision(status=('GOAL_UNREACHABLE' if self.rrt_human_ready()
+                                          else 'RRT_HUMAN_VISION_UNKNOWN'))
+        return self._start_primary_rrt(goal, trigger=reason)
+
+    def _start_primary_rrt(self, goal, trigger='PRIMARY_RRT'):
+        """Start RRT from freshly checked endpoints without a completed graph failure."""
         checker = self.planner.collision_filter
         revision = checker.environment_revision
         if not self.rrt_human_ready():
@@ -1420,7 +1442,7 @@ class PlanningManager:
             return self._decision(status='RRT_REPLANNING')
         self.rrt_primary_attempt = dict(
             sequence=self.graph_attempt_sequence, target_generation=self.target_generation,
-            start=self.current_q.copy(), goal=np.asarray(goal).copy())
+            start=self.current_q.copy(), goal=np.asarray(goal).copy(), trigger=trigger)
         if self._request_rrt_fallback():
             return self._rrt_pending_decision()
         if self._defer_rrt_for_inputs():
@@ -1473,7 +1495,8 @@ class PlanningManager:
             # the previous search's retry interval. Waiting itself is bounded.
             self.rrt_fallback_attempt.update(
                 waiting_retry=True, deadline=self.rrt_retry_not_before + self.rrt_wait_timeout)
-        self.rrt_trigger = ('PRIMARY_RRT' if self.planner_mode == 'rrt' else 'NO_GRAPH_PATH')
+        self.rrt_trigger = self.rrt_fallback_attempt.get(
+            'trigger', 'PRIMARY_RRT' if self.planner_mode == 'rrt' else 'NO_GRAPH_PATH')
         self.rrt_fallback_attempt['trigger'] = self.rrt_trigger
         self.rrt_refresh_attempt = None
         self.rrt_fallback_pending = True
@@ -1487,6 +1510,7 @@ class PlanningManager:
         # primary attempts while this one request is still pending.
         self.human_replan_blocked = False
         self.planning_required = False
+        self.graph_search_deadline = None
         return True
 
     def _rrt_pending_decision(self):
@@ -1916,6 +1940,15 @@ class PlanningManager:
                     if self.motion_status == 'STOPPED' and not self.stop_owned:
                         self.planning_required = True
                         return self._decision(status='STOPPED')
+                    if (self.planner_mode == 'combined' and self.execute_path
+                            and self.rrt_fallback_enabled
+                            and self.astar_config['fallback_on_timeout']):
+                        now = time.monotonic()
+                        if self.graph_search_deadline is None:
+                            self.graph_search_deadline = now + self.astar_config['fallback_after_s']
+                        if (now >= self.graph_search_deadline
+                                and (self.graph_search is None or not self.graph_search.done)):
+                            return self._handoff_graph_timeout()
                     if self.graph_search is None:
                         self.current_path = None
                         self.goal_q = None
@@ -2031,6 +2064,7 @@ class PlanningManager:
                             return self._decision(status="HUMAN_VISION_UNKNOWN")
                     return self._decision(status="NO_PATH")
 
+                self.graph_search_deadline = None
                 self.human_retry_count = 0
                 self.goal_q = np.asarray(
                     goal,
