@@ -109,6 +109,7 @@ class FallbackFixture(unittest.TestCase):
         self.m.target_base = np.array([.2, .1, .3])
         self.m.target_generation = 1
         self.m.human_status = 'OBSERVED'
+        self.m.human_observed_since_empty = True
         self.m.motion_status = 'IDLE'
         safe_patch = patch.object(self.m, '_prepare_safe_position', return_value=False)
         self.safe = safe_patch.start()
@@ -135,6 +136,68 @@ class FallbackFixture(unittest.TestCase):
 
 
 class ManagerFallbackTests(FallbackFixture):
+    def test_rejected_graph_path_tries_rrt_before_another_graph_search(self):
+        self.m.current_path = PREPARED.copy()
+        self.m.path_source = 'GNG_ASTAR'
+        checker = self.p.collision_filter
+
+        def reject(_):
+            checker.last_path_validation_failure = {
+                'check': 'WAYPOINT', 'failure': {'reason': 'HUMAN_COLLISION'},
+                'point_index': 1,
+            }
+            return False
+
+        with patch.object(checker, 'is_path_valid', side_effect=reject):
+            self.assertEqual(self.m.step().status, 'HUMAN_PATH_BLOCKED')
+        with patch.object(self.p, 'plan') as graph_plan:
+            self.assertEqual(self.m.step().status, 'RRT_SEARCHING')
+        graph_plan.assert_not_called()
+        self.assertEqual(self.m.rrt_fallback_attempt['trigger'], 'GRAPH_PATH_REJECTED')
+
+    def test_new_target_after_stall_waits_for_release_ack_and_fresh_feedback(self):
+        self.m.planner_mode = 'rrt'
+        self.m.motion_status = 'CONTROL_ERROR'
+        self.m.failure_reason = 'STALLED'
+        self.m.fault = True
+        target = self.m.target_base + [.1, 0., 0.]
+        with patch.object(self.p, 'update_obstacle', create=True):
+            self.assertTrue(self.m.update_target(target, target))
+        self.assertEqual(self.m.step().status, 'RECOVERY_SETTLING')
+        self.now[0] += .3
+        self.m.update_joint_state(START + [.02, 0., 0., 0., 0.])
+        self.assertEqual(self.m.step().status, 'RECOVERY_SETTLING')
+        self.now[0] += .51
+        self.m.update_joint_state(START + [.02, 0., 0., 0., 0.])
+        self.assertEqual(self.m.step().action, 'RELEASE')
+        self.assertEqual(self.m.step().action, 'NONE')
+        self.assertFalse(self.m.rrt_fallback_pending)
+
+        self.m.update_motion_status('IDLE')
+        self.assertEqual(self.m.step().status, 'WAITING_FOR_FEEDBACK')
+        self.m.update_joint_state(START + [.025, 0., 0., 0., 0.])
+        self.assertEqual(self.m.step().status, 'RRT_SEARCHING')
+        np.testing.assert_array_equal(self.m.rrt_fallback_attempt['start'], self.m.current_q)
+
+        self.m.offer_rrt_result(self.result(reason='TIME_BUDGET_EXHAUSTED'))
+        self.assertIsNone(self.m.step().path)
+
+    def test_stalled_recovery_does_not_release_an_unsafe_start(self):
+        self.m.planner_mode = 'rrt'
+        self.m.motion_status = 'CONTROL_ERROR'
+        self.m.failure_reason = 'STALLED'
+        self.m.fault = True
+        target = self.m.target_base + [.1, 0., 0.]
+        with patch.object(self.p, 'update_obstacle', create=True):
+            self.m.update_target(target, target)
+        self.m.step()
+        self.now[0] += .51
+        with patch.object(self.p.collision_filter, 'is_state_valid', return_value=False):
+            decision = self.m.step()
+        self.assertEqual((decision.action, decision.status), ('NONE', 'RECOVERY_UNSAFE'))
+        self.assertFalse(self.m.rrt_fallback_pending)
+        self.assertTrue(self.m.fault)
+
     def test_primary_path_wins_without_fallback(self):
         self.p.primary_success = True
         self.assertEqual(self.m.step().status, 'PATH_READY')
@@ -163,7 +226,7 @@ class ManagerFallbackTests(FallbackFixture):
             self.assertEqual(self.m.step().status, 'GOAL_UNREACHABLE')
         self.assertFalse(self.m.rrt_fallback_pending)
 
-    def test_unknown_does_not_borrow_simulation_override(self):
+    def test_data_loss_after_observation_blocks_fallback(self):
         self.m.human_status = 'UNKNOWN'
         self.p.collision_filter.human_status = 'UNKNOWN'
         self.m.step()
@@ -547,6 +610,23 @@ class CoordinatorTests(FallbackFixture):
             kind='search', reason='NONE', path=np.array([START, GOAL])))
         self.assertEqual(self.coordinator.tick(self.m)['event'], 'LATEST_VALIDATION_SUBMITTED')
 
+    def test_paused_search_reuses_attempt_and_original_deadline_on_fresh_scene(self):
+        self.start()
+        deadline = self.coordinator.deadline
+        first = self.executor.jobs[-1][1]
+        self.p.collision_filter.environment_revision += 1
+        self.executor.jobs[-1][2].set_result(dict(kind='search', reason='SEARCH_PAUSED'))
+        event = self.coordinator.tick(self.m)
+        self.assertEqual(event['event'], 'SEARCH_CONTINUED')
+        second = self.executor.jobs[-1][1]
+        self.assertEqual(first['visual_attempt'], second['visual_attempt'])
+        self.assertEqual(first['seed'], second['seed'])
+        self.assertTrue(second['persistent'])
+        self.assertEqual(self.coordinator.deadline, deadline)
+        self.assertEqual(second['request_deadline'], deadline)
+        self.assertGreater(second['scene']['revision'], first['scene']['revision'])
+        self.assertIsNone(self.coordinator.delivery)
+
     def test_coordinator_handoff_is_prepared_and_not_a_command(self):
         self.validation()
         self.executor.jobs[-1][2].set_result(dict(
@@ -702,7 +782,37 @@ class CoordinatorTests(FallbackFixture):
         self.assertEqual(self.coordinator.tick(self.m)['event'], 'DISCARDED')
         self.assertEqual(len(self.executor.jobs), 1)
 
-    def test_coordinator_handoff_never_borrows_time_from_new_observations(self):
+    def test_session_can_continue_after_first_snapshot_expires_using_fresh_data(self):
+        self.coordinator.fallback_budget = self.m.rrt_wait_timeout = 5.
+        self.p.collision_filter.human_expires_at = 100.8
+        self.start()
+        self.assertEqual(self.coordinator.deadline, 105.)
+        self.assertEqual(self.executor.jobs[-1][1]['request_deadline'], 100.8)
+        self.now[0] = 100.6
+        self.m.feedback_time = self.m.obstacle_time = self.now[0]
+        self.p.collision_filter.human_received_at = self.now[0]
+        self.p.collision_filter.human_expires_at = 102.6
+        self.executor.jobs[-1][2].set_result(dict(kind='search', reason='SEARCH_PAUSED'))
+        self.assertEqual(self.coordinator.tick(self.m)['event'], 'SEARCH_CONTINUED')
+        self.now[0] = 101.
+        self.m.feedback_time = self.m.obstacle_time = self.now[0]
+        self.executor.jobs[-1][2].set_result(dict(kind='search', reason='SEARCH_PAUSED'))
+        self.assertEqual(self.coordinator.tick(self.m)['event'], 'SEARCH_CONTINUED')
+        self.assertEqual(self.coordinator.deadline, 105.)
+        self.assertEqual(self.executor.jobs[-1][1]['request_deadline'], 102.6)
+
+    def test_expired_worker_certificate_cannot_borrow_latest_frame_expiry(self):
+        self.validation()
+        self.coordinator.job['scene']['human_expires_at'] = 100.2
+        self.coordinator.job['scene']['human_valid_until'] = 100.2
+        self.now[0] = 100.3
+        self.p.collision_filter.human_received_at = self.now[0]
+        self.p.collision_filter.human_expires_at = 102.3
+        self.executor.jobs[-1][2].set_result(dict(
+            kind='validate', reason='NONE', prepared_path=PREPARED))
+        self.assertEqual(self.coordinator.tick(self.m)['reason'], 'VALIDATION_SNAPSHOT_EXPIRED')
+
+    def test_new_validation_snapshot_cannot_extend_session_deadline(self):
         self.p.collision_filter.human_expires_at = 100.8
         self.start()
         self.p.collision_filter.human_expires_at = 102.
@@ -712,8 +822,9 @@ class CoordinatorTests(FallbackFixture):
         self.executor.jobs[-1][2].set_result(dict(
             kind='validate', reason='NONE', prepared_path=PREPARED))
         self.coordinator.tick(self.m)
-        self.assertEqual(self.coordinator.delivery['expires_at'], 100.8)
-        self.now[0] = 100.9
+        self.assertEqual(self.coordinator.delivery['expires_at'], 101.2)
+        self.now[0] = 101.3
+        self.m.feedback_time = self.m.obstacle_time = self.now[0]
         self.m.offer_rrt_result(self.coordinator.delivery)
         self.assertEqual(self.m.step().status, 'RRT_FAILED')
         self.assertIsNone(self.m.current_path)

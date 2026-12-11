@@ -48,18 +48,22 @@ planning:
 
   astar:
     mode: incremental # blocking / incremental; restart launch after changing.
+    algorithm: combined # astar / dijkstra / combined (A* first, then Dijkstra).
+    primary_budget_s: 5.0 # Total A* wall time across snapshot retries in combined graph mode.
+    dijkstra_budget_s: 10.0 # Total Dijkstra time before RRT when timeout fallback is enabled.
     slice_budget_ms: 10.0 # Incremental only; one collision query can overrun this soft budget.
     slice_period_ms: 10.0 # Yield to ROS callbacks between search slices.
     max_operations_per_slice: 2048
     fallback_on_timeout: true # Combined + incremental only; false keeps fallback on NO_GRAPH_PATH.
-    fallback_after_s: 10.0 # Shared A* time across snapshot retries for the same planning request.
+    fallback_after_s: 5.0 # Shared A* time across snapshot retries for the same planning request.
 
   visualization:
     workspace_graph_rate_hz: 2.0 # Display only; collision checks keep their normal scheduling.
 
   human_avoidance:
     enabled: true
-    data_timeout: 2.0 # User-approved simulation trial; capture age is still checked.
+    simulation_only_ignore_unknown: true # Allow MuJoCo startup without camera data.
+    data_timeout: 10.0 # User-approved simulation trial; capture age is still checked.
     future_tolerance: 0.1
     safety_margin: 0.05 # User-approved 5 cm human margin for the simulation trial.
 
@@ -83,7 +87,7 @@ planning:
 
   rrt:
     # Worker settings for rrt/combined; planner_mode above selects the algorithm.
-    fallback_budget: 1.5 # Admission through latest-scene validation, including worker startup.
+    fallback_budget: 20.0 # Total session budget; each slice still needs fresh human data.
     visualization_enabled: true # Disable to skip visual trace recording.
     visualization:
       mode: live # live / playback; restart launch after changing.
@@ -93,10 +97,14 @@ planning:
       max_nodes_per_tree: 256
       max_events: 512
       history_duration_s: 3.0 # Visual history, not a safety certificate.
-    search_budget: 0.5
+    step_size: 0.20 # RRT extension distance in joint space (rad).
+    backward_first: true # If the direct edge is blocked, try one backward end-effector sample first.
+    search_budget: 2.0 # Per slice; resume within the original fallback_budget.
     selection_budget: 2.0 # Clearance selection applies in shadow mode only.
     preference_search_budget: 0.8
-    validation_budget: 0.5
+    validation_budget: 0.5 # Legacy/shadow validation budget.
+    worker_validation_budget: 1.0 # Retried within fresh snapshot and session deadlines.
+    manager_validation_budget: 0.5 # Callback budget remains independent.
     preferred_clearance: 0.07
     retry_interval: 3.0
 

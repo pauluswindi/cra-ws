@@ -15,7 +15,7 @@ from rclpy.qos import (
 from sensor_msgs.msg import JointState
 from visualization_msgs.msg import Marker, MarkerArray
 
-from planning.algorithms.human_collision import mesh_local_box
+from planning.algorithms.human_collision import geometry_local_box
 from planning.visualization.projection import project_configuration
 from simulation.frame_transform import FrameTransform
 
@@ -66,11 +66,10 @@ class PlanningVisualizer:
                 continue
             if self.model.geom_contype[geom_id] or self.model.geom_conaffinity[geom_id]:
                 self.robot_collision_geoms.append(geom_id)
+                self.robot_collision_boxes[geom_id] = geometry_local_box(self.model, geom_id)
             if self.model.geom_type[geom_id] != mujoco.mjtGeom.mjGEOM_MESH:
                 continue
             mesh_id = int(self.model.geom_dataid[geom_id])
-            if geom_id in self.robot_collision_geoms:
-                self.robot_collision_boxes[geom_id] = mesh_local_box(self.model, geom_id)
             asset = assets[self.model.mesh(mesh_id).name]
             resource = (model_path.parent / mesh_dir / asset.get('file')).resolve()
             scale = np.fromstring(asset.get('scale', '1 1 1'), sep=' ')
@@ -401,13 +400,6 @@ class PlanningVisualizer:
             meshes.markers.append(marker)
         bounds = MarkerArray()
         for geom in self.robot_collision_geoms:
-            diameter = 2. * float(self.model.geom_rbound[geom])
-            marker = self.make_marker('collision_spheres', Marker.SPHERE, diameter,
-                                      (.2, .6, 1.), alpha=.15)
-            marker.id = geom
-            marker.scale.y = marker.scale.z = diameter
-            self.set_marker_pose(marker, rotation @ (self.data.geom_xpos[geom] - base), np.eye(3))
-            bounds.markers.append(marker)
             if geom in self.robot_collision_boxes:
                 center, half = self.robot_collision_boxes[geom]
                 geom_rotation = self.data.geom_xmat[geom].reshape(3, 3)

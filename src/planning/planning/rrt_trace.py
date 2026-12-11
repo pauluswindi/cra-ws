@@ -67,7 +67,9 @@ class SearchTrace:
             return cache[key]
 
         trees = {name: [dict(xyz=point(n['q']), parent=n['parent'],
-                             event_index=n.get('event_index', 0)) for n in nodes]
+                             event_index=n.get('event_index', 0),
+                             active=n.get('active', True),
+                             verified=n.get('verified', True)) for n in nodes]
                  for name, nodes in self.trees.items()}
         rejected = [dict(r, xyz=point(r['q']), parent_xyz=point(r['parent_q']))
                     for r in self.rejected]

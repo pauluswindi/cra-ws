@@ -10,6 +10,7 @@ from planning.profiling import PlanningProfiler, profiled
 from planning.astar_execution import GraphSearch, GraphSearchWorkspace, astar_settings
 from planning.path_diagnostics import execution_progress_report
 from planning.execution_progress import OrderedSegmentProgress
+from planning.rrt_validation import validation_detail
 
 
 @dataclass
@@ -46,6 +47,8 @@ class PlanningManager:
         self.last_graph_search = None
         # One deadline spans the snapshot jobs for the current planning request.
         self.graph_search_deadline = None
+        self.graph_algorithm = self.astar_config['algorithm']
+        self.graph_using_dijkstra = self.graph_algorithm == 'dijkstra'
         self.graph_workspace = (GraphSearchWorkspace(path_planner)
                                 if self.astar_config['mode'] == 'incremental' else None)
 
@@ -75,10 +78,12 @@ class PlanningManager:
         self.graph_attempt_sequence = 0
         self.last_graph_failure = None
         self.rrt_primary_attempt = None
+        self.rrt_path_rejected = False
         self.rrt_trigger = None
         self.rrt_fallback_enabled = False
         self.rrt_wait_timeout = 1.2
         self.rrt_validation_budget = .5
+        self.rrt_session_repair_enabled = False
         self.rrt_retry_not_before = 0.
         self.rrt_handoff_validation = None
         self.rrt_fallback_pending = False
@@ -93,6 +98,7 @@ class PlanningManager:
         self.human_revision = None
         self.human_observed_since_empty = False
         self.human_validation_pending = False
+        self.obstacle_validation_pending = False
         self.human_paused_execution = False
         self.human_path_validation_reason = "NONE"
         self.simulation_only_ignore_unknown = bool(
@@ -187,6 +193,8 @@ class PlanningManager:
         self.human_reason = snapshot.reason
         if snapshot.status == "OBSERVED":
             self.human_observed_since_empty = True
+            if self.human_avoidance_enabled:
+                checker.enable_human_obstacles(True)
         self.human_empty_until = None
         if snapshot.status == "EMPTY" and not snapshot.capsules:
             deadline = time.monotonic() + checker.human_data_timeout
@@ -244,6 +252,13 @@ class PlanningManager:
             self.human_status == "EMPTY" and self.human_empty_until is not None
             and time.monotonic() <= self.human_empty_until
         )
+
+    def simulation_camera_optional(self):
+        return (self.simulation_only_ignore_unknown
+                and self.human_status != 'OBSERVED'
+                and not self.human_observed_since_empty
+                and not self.human_margin_waiting_for_data
+                and not self.human_margin_recovery_active)
 
     def _wait_for_human_validation(self, reason, status="HUMAN_VISION_UNKNOWN"):
         """Keep the route while STOP cancels motion with uncertain geometry."""
@@ -385,6 +400,11 @@ class PlanningManager:
             "current_state_report": deepcopy(self.human_report),
             "failure": detail, "progress": progress, **mapped,
         }
+        if (self.planner_mode == 'combined' and self.rrt_fallback_enabled and self.execute_path
+                and self.path_source in ('GNG_ASTAR', 'GNG_DIJKSTRA')
+                and detail.get('check') in ('WAYPOINT', 'EDGE_SAMPLE')
+                and source != 'completed_measured_state'):
+            self.rrt_path_rejected = True
 
     @profiled("human_guard")
     def _human_guard(self):
@@ -422,22 +442,18 @@ class PlanningManager:
             fresh_empty = self._fresh_empty_human_scene()
             if fresh_empty and self.simulation_only_ignore_unknown:
                 self.human_observed_since_empty = False
-            if (
-                self.human_observed_since_empty
-                or not self.simulation_only_ignore_unknown
-            ):
+            optional = self.simulation_camera_optional()
+            if not fresh_empty and not optional:
                 return self._wait_for_human_validation(
                     "DATA_EXPIRED" if self.human_status == "OBSERVED" else self.human_reason)
-            # Permitted only for an isolated MuJoCo experiment.
-            # Physical deployments must keep this setting disabled.
-            if self.simulation_only_ignore_unknown:
+            if fresh_empty or optional:
                 checker.enable_human_obstacles(False)
                 self._retry_human_plan()
-                if not self.human_validation_pending:
+                if self.human_validation_pending and not fresh_empty:
+                    return self._wait_for_human_validation(self.human_reason)
+                if not self.human_validation_pending and not self.obstacle_validation_pending:
                     self.human_revision = checker.environment_revision
                     return None
-                if not fresh_empty:
-                    return self._wait_for_human_validation(self.human_reason)
         elif self.simulation_only_ignore_unknown:
             checker.enable_human_obstacles(True)
         self.human_margin_waiting_for_data = False
@@ -467,8 +483,7 @@ class PlanningManager:
             return self._wait_for_human_validation("DATA_EXPIRED")
 
         if report["status"] == "UNKNOWN":
-            # Fresh EMPTY uses the configured simulation policy, but must still
-            # validate the retained route against the current static scene.
+            # Fresh EMPTY still requires validation against the static scene.
             if not checker.human_obstacles_enabled:
                 report = {"status": "FAR"}
             elif report.get("reason") != "INVALID_JOINTS":
@@ -492,15 +507,24 @@ class PlanningManager:
             self._remember_human_block()
             return "HUMAN_TOO_CLOSE"
 
-        revision = checker.environment_revision
         self._retry_human_plan()
+        return self._validate_retained_route()
+
+    def _validate_retained_route(self):
+        """Check the measured state and remaining route against the current scene."""
+        if not self.feedback_ready():
+            return "WAITING_FOR_FEEDBACK"
+        if not self.obstacle_data_ready():
+            return "WAITING_FOR_OBSTACLES"
+        checker = self.planner.collision_filter
+        revision = checker.environment_revision
         active = self._stop_required()
         candidate_cursor = (self._candidate_next_waypoint()
                             if active or self.human_paused_execution
                             else self.execution_next_waypoint)
         progress_pending = candidate_cursor > self.execution_next_waypoint
         if (revision == self.human_revision and not self.human_validation_pending
-                and not progress_pending):
+                and not self.obstacle_validation_pending and not progress_pending):
             return None
 
         path_source = (
@@ -523,6 +547,7 @@ class PlanningManager:
             self.human_revision = revision
             self.human_validation_pending = False
             self.human_path_validation_reason = "NO_PATH"
+            self.obstacle_validation_pending = False
             return None
 
         try:
@@ -546,8 +571,9 @@ class PlanningManager:
                                                    "HUMAN_VALIDATION_PENDING")
 
         if not valid:
+            obstacle_changed = self.obstacle_validation_pending
             self._capture_path_failure(
-                "human_guard", path, path_source,
+                "obstacle_update" if obstacle_changed else "human_guard", path, path_source,
                 checker.last_path_validation_failure if state_valid else {
                     "check": "CURRENT_STATE", "point_index": 0,
                     "failure": checker.last_state_validation_failure},
@@ -556,7 +582,7 @@ class PlanningManager:
             self.human_validation_pending = False
             self.invalidate_path()
             self._remember_human_block()
-            return "HUMAN_PATH_BLOCKED"
+            return "OBSTACLE_PATH_BLOCKED" if obstacle_changed else "HUMAN_PATH_BLOCKED"
 
         if progress_pending:
             if not self.feedback_ready() or not self.obstacle_data_ready():
@@ -571,6 +597,7 @@ class PlanningManager:
             self.human_paused_execution = False
         self.human_revision = revision
         self.human_validation_pending = False
+        self.obstacle_validation_pending = False
         self.human_path_validation_reason = "CLEAR"
         return None
 
@@ -768,7 +795,9 @@ class PlanningManager:
 
         self.target_base = target_base.copy()
         self.target_generation += 1
+        self.rrt_path_rejected = False
         self.graph_search_deadline = None
+        self.graph_using_dijkstra = self.graph_algorithm == 'dijkstra'
         self._cancel_rrt_refresh('TARGET_CHANGED')
         self.last_graph_failure = None
 
@@ -787,6 +816,8 @@ class PlanningManager:
         ):
             self.fault = False
             self.resume_after_fault = True
+            self.recovery_start_q = None
+            self.recovery_start_time = None
             self.stop_owned = True
             self.recovery_pending = False
             self.awaiting_failure_reason_since = None
@@ -892,7 +923,13 @@ class PlanningManager:
             if not self.fault and not self.recovery_pending:
                 self.recovery_attempted = False
 
-            self.invalidate_path()
+            if (self.current_path is not None and not self.planning_required
+                    and self.path_source in ('GNG_ASTAR', 'GNG_DIJKSTRA', 'RRT_CONNECT')
+                    and not self.safe_recovery_active and not self.safe_position_active
+                    and not self.human_margin_recovery_active):
+                self.obstacle_validation_pending = True
+            else:
+                self.invalidate_path()
 
         return bool(changed_names)
 
@@ -983,6 +1020,8 @@ class PlanningManager:
                 self.pending_since = None
                 self.stop_owned = False
                 self.recovery_pending = False
+                if self.resume_after_fault and self.rrt_fallback_enabled:
+                    self.feedback_time = None
                 self.resume_after_fault = False
 
             return
@@ -1270,6 +1309,7 @@ class PlanningManager:
         return False
 
     def invalidate_path(self):
+        self.obstacle_validation_pending = False
         self.rrt_primary_attempt = None
         self._cancel_graph_search('CONTEXT_INVALIDATED')
         self._cancel_rrt_refresh('CONTEXT_INVALIDATED')
@@ -1350,13 +1390,14 @@ class PlanningManager:
         )
 
     def rrt_human_ready(self):
-        """Fallback never borrows the ordinary simulation UNKNOWN override."""
+        """Apply the common camera policy before admitting an RRT job or path."""
         checker = self.planner.collision_filter
         return self.human_avoidance_enabled and (
             (self.human_status == 'OBSERVED' and checker.human_obstacles_enabled
              and checker.human_data_ready())
             or (self.human_status == 'EMPTY' and self.human_empty_until is not None
-                and time.monotonic() < self.human_empty_until))
+                and time.monotonic() < self.human_empty_until)
+            or (self.simulation_camera_optional() and not checker.human_obstacles_enabled))
 
     def _graph_context_reason(self):
         job = self.graph_search
@@ -1403,8 +1444,16 @@ class PlanningManager:
     def _rrt_attempt_context(self):
         return self.rrt_primary_attempt or self.last_graph_failure
 
-    def _handoff_graph_timeout(self):
-        reason = 'ASTAR_BUDGET_EXHAUSTED'
+    def _switch_to_dijkstra(self, reason):
+        self._cancel_graph_search(reason)
+        if self.last_graph_search is not None:
+            self.last_graph_search['reason'] = reason
+        self.graph_search_deadline = None
+        self.graph_using_dijkstra = True
+        self.planning_required = True
+        return self._decision(status='DIJKSTRA_FALLBACK')
+
+    def _handoff_graph_timeout(self, reason='ASTAR_BUDGET_EXHAUSTED'):
         self._cancel_graph_search(reason)
         self.planning_required = False
         if self.last_graph_search is not None:
@@ -1419,6 +1468,8 @@ class PlanningManager:
             self._remember_human_block()
             return self._decision(status=('GOAL_UNREACHABLE' if self.rrt_human_ready()
                                           else 'RRT_HUMAN_VISION_UNKNOWN'))
+        if reason == 'GRAPH_PATH_REJECTED':
+            self.rrt_path_rejected = False
         return self._start_primary_rrt(goal, trigger=reason)
 
     def _start_primary_rrt(self, goal, trigger='PRIMARY_RRT'):
@@ -1627,9 +1678,7 @@ class PlanningManager:
         now = time.monotonic()
         if result is None and now < request['deadline']:
             return self._rrt_pending_decision()
-        self.rrt_fallback_pending = False
-        self.rrt_fallback_attempt = self.rrt_fallback_result = None
-        self.rrt_primary_attempt = None
+        retry_candidate = None
         reason = 'TIME_BUDGET_EXHAUSTED' if result is None else result['reason']
         if reason == 'NONE':
             checker = self.planner.collision_filter
@@ -1651,22 +1700,55 @@ class PlanningManager:
                 try:
                     path = np.asarray(result['prepared_path'], dtype=float)
                     start = np.asarray(result['start'], dtype=float)
+                    detail = None
                     if (path.ndim != 2 or path.shape[1] != 5 or not 2 <= len(path) <= 10000
-                            or start.shape != (5,) or not np.isfinite(path).all()
-                            or not np.isfinite(start).all()
-                            or not np.array_equal(path[0], start)
-                            or not np.array_equal(path[-1], request['goal'])
-                            or np.any(path < checker.lower) or np.any(path > checker.upper)
-                            or np.max(np.abs(np.diff(path, axis=0)))
-                            > self.planner.max_segment_delta + 1e-9):
-                        reason = 'INVALID_WORKER_PATH'
+                            or start.shape != (5,)):
+                        detail = 'INVALID_SHAPE'
+                    elif not np.isfinite(path).all() or not np.isfinite(start).all():
+                        detail = 'NON_FINITE'
+                    elif not np.array_equal(path[0], start):
+                        detail = 'START_MISMATCH'
+                    elif not np.array_equal(path[-1], request['goal']):
+                        detail = 'GOAL_MISMATCH'
+                    elif np.any(path < checker.lower) or np.any(path > checker.upper):
+                        detail = 'JOINT_LIMIT'
+                    elif (np.max(np.abs(np.diff(path, axis=0)))
+                          > self.planner.max_segment_delta + 1e-9):
+                        detail = 'SEGMENT_TOO_LARGE'
                     elif (np.max(np.abs(self.current_q - start)) > .01
                           or np.max(np.abs(self.current_q - request['start'])) > .01):
                         reason = 'START_MOVED'
                 except (TypeError, ValueError, KeyError):
+                    detail = 'MALFORMED_RESULT'
+                if detail is not None:
                     reason = 'INVALID_WORKER_PATH'
-            if reason == 'NONE' and result['scene_revision'] != checker.environment_revision:
-                reason, path = self._revalidate_rrt_candidate(request, result, path)
+                    self.rrt_handoff_validation = dict(reason=reason, detail=detail)
+            if reason == 'NONE':
+                retry_candidate = path.copy()
+                if result['scene_revision'] != checker.environment_revision:
+                    reason, path = self._revalidate_rrt_candidate(request, result, path)
+        if (self.rrt_session_repair_enabled and retry_candidate is not None
+                and reason in ('VALIDATION_FAILED', 'TIME_BUDGET_EXHAUSTED', 'ENVIRONMENT_CHANGED')
+                and time.monotonic() < request['deadline'] and self.rrt_human_ready()
+                and self.feedback_ready() and self.obstacle_data_ready()
+                and request['target_generation'] == self.target_generation
+                and self.target_base is not None and not self._stop_required()
+                and self.pending_action is None and not self.fault
+                and not self.recovery_pending and not self.resume_after_fault
+                and not self.safe_recovery_active and not self.safe_position_active
+                and not self.human_margin_recovery_active
+                and self.motion_status in ('IDLE', 'COMPLETED', 'STOPPED')
+                and (self.motion_status != 'STOPPED' or self.stop_owned)
+                and np.max(np.abs(self.current_q - request['start'])) <= .01):
+            request['validation_feedback'] = dict(
+                reason=reason, candidate=retry_candidate,
+                failure=deepcopy(getattr(checker, 'last_path_validation_failure', None)))
+            self.rrt_fallback_result = None
+            self.rrt_last_reason = 'REPAIRING' if reason == 'VALIDATION_FAILED' else 'REVALIDATING'
+            return self._decision(status='RRT_' + self.rrt_last_reason)
+        self.rrt_fallback_pending = False
+        self.rrt_fallback_attempt = self.rrt_fallback_result = None
+        self.rrt_primary_attempt = None
         self.rrt_last_reason = reason
         if reason == 'NONE':
             self.current_path = path.copy()
@@ -1678,6 +1760,7 @@ class PlanningManager:
             if selector is not None:
                 selector.remember(self.goal_q)
             self.path_source = 'RRT_CONNECT'
+            self.graph_using_dijkstra = self.graph_algorithm == 'dijkstra'
             self.path_sent = False
             self.human_retry_count = 0
             self.human_replan_blocked = self.recovery_blocked = False
@@ -1706,6 +1789,7 @@ class PlanningManager:
                        began + self.rrt_validation_budget)
         reason = 'NONE'
         original_step = checker.max_joint_step
+        checker.last_path_validation_failure = None
         try:
             # Retain the worker's finer RRT edge sampling during certification.
             checker.max_joint_step = min(.01, original_step)
@@ -1739,6 +1823,7 @@ class PlanningManager:
             reason = 'MOTION_CONTEXT_CHANGED'
         self.rrt_handoff_validation = dict(
             reason=reason, from_revision=result['scene_revision'], to_revision=revision,
+            detail=validation_detail(checker.last_path_validation_failure),
             elapsed_ms=round((time.monotonic() - began) * 1000., 3))
         return reason, prepared
 
@@ -1762,25 +1847,26 @@ class PlanningManager:
 
             return self._decision(status="WAITING_FOR_STOP")
 
-        # An RRT trajectory needs currently observed humans or a fresh EMPTY
-        # observation even when ordinary simulation paths can ignore UNKNOWN.
+        # Use the same camera policy as the human guard before dispatch.
         if (self.path_source == 'RRT_CONNECT' and self.current_path is not None
                 and (not self.path_sent or self._stop_required()
                      or self.pending_action == 'RELEASE') and not self.rrt_human_ready()):
-            self.invalidate_path()
+            reason = 'DATA_EXPIRED' if self.human_status == 'OBSERVED' else self.human_reason
+            status = self._wait_for_human_validation(reason, 'RRT_HUMAN_VISION_UNKNOWN')
             if self._stop_required() or self.pending_action == 'RELEASE':
-                return self._send('STOP', 'RRT_HUMAN_VISION_UNKNOWN')
-            return self._decision(status='RRT_HUMAN_VISION_UNKNOWN')
+                return self._send('STOP', status)
+            return self._decision(status=status)
 
-        if self.human_avoidance_enabled:
-            problem = self._human_guard()
+        if self.human_avoidance_enabled or self.obstacle_validation_pending:
+            problem = (self._human_guard() if self.human_avoidance_enabled
+                       else self._validate_retained_route())
 
             if problem is not None:
                 self._cancel_graph_search(problem)
                 if self.rrt_fallback_enabled:
                     self.rrt_block_reason = problem
                 if self.rrt_refresh_attempt is not None:
-                    if problem == 'WAITING_FOR_FEEDBACK':
+                    if problem in ('WAITING_FOR_FEEDBACK', 'WAITING_FOR_OBSTACLES'):
                         return self._rrt_refresh_wait()
                     self._cancel_rrt_refresh(problem)
                 if (
@@ -1890,6 +1976,15 @@ class PlanningManager:
             return self._decision(status="WAITING_FOR_TARGET")
 
         if self.resume_after_fault:
+            release_before_search = self.rrt_fallback_enabled and self.execute_path
+            if release_before_search and self.pending_action is None:
+                if (self.recovery_start_q is None
+                        or np.max(np.abs(self.current_q - self.recovery_start_q))
+                        > self.recovery_stability_tolerance):
+                    self.recovery_start_q = self.current_q.copy()
+                    self.recovery_start_time = now
+                if now - self.recovery_start_time < self.recovery_settle_time:
+                    return self._decision(status="RECOVERY_SETTLING")
             try:
                 state_safe = (
                     self.planner.collision_filter.is_state_valid(
@@ -1902,7 +1997,19 @@ class PlanningManager:
 
             if not state_safe:
                 self.fault = True
+                if self.pending_action == "RELEASE":
+                    return self._send("STOP", "RECOVERY_UNSAFE")
                 return self._decision(status="RECOVERY_UNSAFE")
+
+            if release_before_search:
+                # Restore the control handshake before admitting a new search.
+                if self.pending_action is not None:
+                    return self._decision(status="WAITING_FOR_RELEASE")
+                if (not self.feedback_ready() or not self.obstacle_data_ready()
+                        or not self.rrt_human_ready()):
+                    return self._decision(status="RECOVERY_WAITING_FOR_FEEDBACK")
+                self.planning_required = True
+                return self._send("RELEASE", "WAITING_FOR_RELEASE")
 
         if refresh_cancelled is not None:
             return self._decision(status='RRT_REPLANNING')
@@ -1936,12 +2043,15 @@ class PlanningManager:
                 self.planner.goal_seed = self.current_q.copy()
                 self.planner.goal_empty_until = (self.human_empty_until
                                                  if self.human_status == 'EMPTY' else None)
+                if self.rrt_path_rejected:
+                    return self._handoff_graph_timeout('GRAPH_PATH_REJECTED')
                 if self.graph_workspace is not None:
                     if self.motion_status == 'STOPPED' and not self.stop_owned:
                         self.planning_required = True
                         return self._decision(status='STOPPED')
                     if (self.planner_mode == 'combined' and self.execute_path
                             and self.rrt_fallback_enabled
+                            and self.graph_algorithm == 'astar'
                             and self.astar_config['fallback_on_timeout']):
                         now = time.monotonic()
                         if self.graph_search_deadline is None:
@@ -1949,6 +2059,25 @@ class PlanningManager:
                         if (now >= self.graph_search_deadline
                                 and (self.graph_search is None or not self.graph_search.done)):
                             return self._handoff_graph_timeout()
+                    dijkstra_fallback = (self.planner_mode != 'rrt'
+                                         and self.graph_algorithm == 'combined'
+                                         and not self.graph_using_dijkstra)
+                    rrt_after_dijkstra = (self.graph_using_dijkstra
+                                          and self.planner_mode == 'combined'
+                                          and self.execute_path and self.rrt_fallback_enabled
+                                          and self.astar_config['fallback_on_timeout'])
+                    if dijkstra_fallback or rrt_after_dijkstra:
+                        now = time.monotonic()
+                        if self.graph_search_deadline is None:
+                            budget = 'primary_budget_s' if dijkstra_fallback else 'dijkstra_budget_s'
+                            self.graph_search_deadline = now + self.astar_config[budget]
+                        job = self.graph_search
+                        if (now >= self.graph_search_deadline and (job is None or not job.done
+                                or (job.completed_at is not None
+                                    and job.completed_at >= self.graph_search_deadline))):
+                            if dijkstra_fallback:
+                                return self._switch_to_dijkstra('ASTAR_BUDGET_EXHAUSTED')
+                            return self._handoff_graph_timeout('DIJKSTRA_BUDGET_EXHAUSTED')
                     if self.graph_search is None:
                         self.current_path = None
                         self.goal_q = None
@@ -1958,12 +2087,13 @@ class PlanningManager:
                             self.graph_workspace, self.planner.collision_filter,
                             self.current_q, self.target_base, self.target_generation,
                             self.goal_tolerance, self.target_clearance, self.astar_config,
-                            search_graph=self.planner_mode != 'rrt')
+                            search_graph=self.planner_mode != 'rrt',
+                            algorithm='dijkstra' if self.graph_using_dijkstra else 'astar')
                     job = self.graph_search
                     if not job.done:
                         self.planning_required = True
                         return self._decision(status=('GOAL_SEARCHING' if self.planner_mode == 'rrt'
-                                                      else 'ASTAR_SEARCHING'))
+                                                      else f'{job.algorithm.upper()}_SEARCHING'))
                     self.graph_search = None
                     self.last_graph_search = job.statistics()
                     if job.error is not None:
@@ -1979,9 +2109,15 @@ class PlanningManager:
                     if retry is not None:
                         self.planning_required = True
                         self.last_graph_search['reason'] = retry
-                        return self._decision(status='ASTAR_REPLANNING')
+                        return self._decision(status=f'{job.algorithm.upper()}_REPLANNING')
                     goal, planned = job.goal, job.planned
+                    if (dijkstra_fallback and not planned
+                            and job.planner.last_plan_failure == 'NO_GRAPH_PATH'
+                            and not (self.rrt_fallback_enabled and self.execute_path
+                                     and self.planner_mode == 'combined')):
+                        return self._switch_to_dijkstra('NO_GRAPH_PATH')
                     if goal is None:
+                        self.graph_search_deadline = None
                         self._remember_human_block()
                         return self._decision(status='GOAL_UNREACHABLE')
                     self.planner.last_plan_failure = job.planner.last_plan_failure
@@ -2062,6 +2198,8 @@ class PlanningManager:
                         if not self.planner.human_data_ready():
                             self._remember_human_block()
                             return self._decision(status="HUMAN_VISION_UNKNOWN")
+                    self.graph_search_deadline = None
+                    self.graph_using_dijkstra = self.graph_algorithm == 'dijkstra'
                     return self._decision(status="NO_PATH")
 
                 self.graph_search_deadline = None
@@ -2074,7 +2212,8 @@ class PlanningManager:
                 self.current_path = (
                     self.planner.current_path.copy()
                 )
-                self.path_source = 'GNG_ASTAR'
+                self.path_source = 'GNG_DIJKSTRA' if self.graph_using_dijkstra else 'GNG_ASTAR'
+                self.graph_using_dijkstra = self.graph_algorithm == 'dijkstra'
 
                 self.path_sent = False
                 self.human_replan_blocked = False
@@ -2267,10 +2406,9 @@ class PlanningManager:
             return self._decision(status="WAITING_FOR_OBSTACLES")
 
         if self.path_source == 'RRT_CONNECT' and not self.rrt_human_ready():
-            if self.motion_status == 'STOPPED':
-                return self._decision(status='RRT_HUMAN_VISION_UNKNOWN')
-            self.invalidate_path()
-            return self._decision(status='RRT_HUMAN_VISION_UNKNOWN')
+            status = self._wait_for_human_validation(
+                'DATA_EXPIRED', 'RRT_HUMAN_VISION_UNKNOWN')
+            return self._decision(status=status)
 
         if self.motion_status == "STOPPED" or (
             self.resume_after_fault and self.motion_status == "CONTROL_ERROR"

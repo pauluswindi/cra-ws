@@ -204,6 +204,32 @@ class DynamicReplanningTests(unittest.TestCase):
         manager.update_motion_status('EXECUTING')
         return manager, sent.path.copy()
 
+    def test_obstacle_updates_validate_without_discarding_a_clear_route(self):
+        for source, human_enabled in (('GNG_ASTAR', False), ('RRT_CONNECT', True)):
+            with self.subTest(source=source):
+                manager, path = self.start_measured_execution()
+                manager.path_source = source
+                manager.human_avoidance_enabled = human_enabled
+                checker = manager.planner.collision_filter
+                checker.enable_human_obstacles(human_enabled)
+                pose = np.array([1., 0., 0., 0.])
+                with patch.object(manager.planner, 'plan') as plan:
+                    self.assertTrue(manager.update_obstacles([
+                        ('obstacle_1', [10., 10., 10.], pose, False)]))
+                    self.assertEqual(manager.step().status, 'EXECUTING')
+                    np.testing.assert_array_equal(manager.last_execution_path, path)
+                    self.assertFalse(manager.planning_required)
+
+                    checker._set_joint_configuration(START)
+                    center = checker.data.geom_xpos[checker.model.geom('link5_visual').id].copy()
+                    self.assertTrue(manager.update_obstacles([
+                        ('obstacle_1', center, pose, False)]))
+                    decision = manager.step()
+                    self.assertEqual((decision.action, decision.status),
+                                     ('STOP', 'OBSTACLE_PATH_BLOCKED'))
+                    self.assertTrue(manager.planning_required)
+                    self.assertFalse(plan.called)
+
     def test_human_behind_measured_progress_does_not_stop_or_replan(self):
         manager, path = self.start_measured_execution()
         checker = manager.planner.collision_filter
@@ -492,36 +518,40 @@ class DynamicReplanningTests(unittest.TestCase):
         self.assertIsNone(manager.segment_progress)
 
     def test_expired_active_scene_stops_then_reuses_the_valid_remaining_route(self):
-        manager, path = self.start_measured_execution()
-        target = manager.target_base.copy()
-        for q in path[1:4]:
-            manager.update_joint_state(q, np.zeros(5))
-        cursor = manager.execution_next_waypoint
-        manager.update_human_snapshot(UNKNOWN)
-        with patch.object(manager.planner, 'plan') as plan:
-            decision = manager.step()
-            self.assertEqual((decision.action, decision.status), ('STOP', 'HUMAN_VISION_UNKNOWN'))
-            self.assertIsNotNone(manager.current_path)
-            self.assertTrue(manager.human_paused_execution)
-            manager.update_motion_status('STOPPED')
-            manager.update_human_snapshot(FAR)
-            self.assertEqual(manager.step().status, 'WAITING_FOR_FEEDBACK')
-            self.assertTrue(manager.human_paused_execution)
-            self.assertIsNotNone(manager.current_path)
-            manager.update_joint_state(path[3], np.zeros(5))
-            manager.update_human_snapshot(UNKNOWN)
-            for _ in range(3):
-                self.assertEqual(manager.step().status, 'HUMAN_VISION_UNKNOWN')
-            self.assertTrue(manager.planner.collision_filter.human_obstacles_enabled)
-            manager.update_human_snapshot(FAR)
-            self.assertEqual(manager.step().action, 'RELEASE')
-            manager.update_motion_status('IDLE')
-            resumed = manager.step()
-            self.assertEqual(resumed.action, 'EXECUTE')
-            self.assertFalse(plan.called)
-        np.testing.assert_array_equal(resumed.path, np.vstack((path[3], path[cursor:])))
-        np.testing.assert_array_equal(manager.target_base, target)
-        self.assertEqual(manager.execution_next_waypoint, 1)
+        for source, unknown_status in (('GNG_ASTAR', 'HUMAN_VISION_UNKNOWN'),
+                                       ('RRT_CONNECT', 'RRT_HUMAN_VISION_UNKNOWN')):
+            with self.subTest(source=source):
+                manager, path = self.start_measured_execution()
+                manager.path_source = source
+                target = manager.target_base.copy()
+                for q in path[1:4]:
+                    manager.update_joint_state(q, np.zeros(5))
+                cursor = manager.execution_next_waypoint
+                manager.update_human_snapshot(UNKNOWN)
+                with patch.object(manager.planner, 'plan') as plan:
+                    decision = manager.step()
+                    self.assertEqual((decision.action, decision.status), ('STOP', unknown_status))
+                    self.assertIsNotNone(manager.current_path)
+                    self.assertTrue(manager.human_paused_execution)
+                    manager.update_motion_status('STOPPED')
+                    manager.update_human_snapshot(FAR)
+                    self.assertEqual(manager.step().status, 'WAITING_FOR_FEEDBACK')
+                    self.assertTrue(manager.human_paused_execution)
+                    self.assertIsNotNone(manager.current_path)
+                    manager.update_joint_state(path[3], np.zeros(5))
+                    manager.update_human_snapshot(UNKNOWN)
+                    for _ in range(3):
+                        self.assertEqual(manager.step().status, unknown_status)
+                    self.assertTrue(manager.planner.collision_filter.human_obstacles_enabled)
+                    manager.update_human_snapshot(FAR)
+                    self.assertEqual(manager.step().action, 'RELEASE')
+                    manager.update_motion_status('IDLE')
+                    resumed = manager.step()
+                    self.assertEqual(resumed.action, 'EXECUTE')
+                    self.assertFalse(plan.called)
+                np.testing.assert_array_equal(resumed.path, np.vstack((path[3], path[cursor:])))
+                np.testing.assert_array_equal(manager.target_base, target)
+                self.assertEqual(manager.execution_next_waypoint, 1)
 
     def test_expiry_during_route_validation_is_not_reported_as_collision(self):
         for returned_valid in (True, False):

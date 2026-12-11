@@ -124,6 +124,8 @@ def main():
                         help='Primary planner override in the temporary trial YAML')
     parser.add_argument('--connected-graph', action='store_true',
                         help='Use the same valid graph edge for a three-mode comparison')
+    parser.add_argument('--startup-without-camera', action='store_true')
+    parser.add_argument('--rrt-slice-ms', type=float, default=None)
     parser.add_argument('--rrt-visual-mode', choices=('live', 'playback'))
     parser.add_argument('--changing-human', action='store_true',
                         help='Continuously change distant synthetic geometry during RRT handoff')
@@ -164,7 +166,9 @@ def main():
     for name in ('planning_node', 'planning_manager', 'path_planner', 'goal_selection',
                  'astar_execution', 'planner_modes',
                  'search_steps', 'rrt_shadow', 'rrt_fallback', 'rrt_trace',
-                 'visualization.rrt_animation', 'visualization.rrt_display', 'algorithms.a_star',
+                 'visualization.rrt_animation', 'visualization.rrt_display',
+                 'algorithms.rrt_session',
+                 'algorithms.human_collision', 'algorithms.a_star',
                  'algorithms.rrt_connect'):
         module = importlib.import_module('planning.' + name)
         loaded = Path(module.__file__)
@@ -177,9 +181,14 @@ def main():
         directory = Path(temporary)
         trial_config = CONFIG
         if (args.astar_mode or args.astar_max_operations is not None or args.goal_gap
-                or args.planner_mode or args.connected_graph or args.rrt_visual_mode):
+                or args.planner_mode or args.connected_graph or args.rrt_visual_mode
+                or args.rrt_slice_ms is not None):
             configuration = yaml.safe_load(CONFIG.read_text())
             configuration['planning']['planner_mode'] = selected_planner
+            if args.rrt_slice_ms is not None:
+                if not 1 <= args.rrt_slice_ms <= 500:
+                    parser.error('--rrt-slice-ms must be 1..500')
+                configuration['planning']['rrt']['search_budget'] = args.rrt_slice_ms / 1000.
             if args.rrt_visual_mode:
                 configuration['planning']['rrt'].setdefault('visualization', {})['mode'] = (
                     args.rrt_visual_mode)
@@ -276,6 +285,7 @@ def main():
             target, valid, send_target = targets[1], True, True
             live_updates_during_search = 0
             human_frame = 0
+            send_human = not args.startup_without_camera
 
             def publish():
                 nonlocal live_updates_during_search, human_frame
@@ -305,7 +315,8 @@ def main():
                     capsule.end.x += offset
                 capsule.radius = .1
                 message.capsules = [capsule]
-                human_pub.publish(message)
+                if send_human:
+                    human_pub.publish(message)
                 if send_target:
                     target_pub.publish(Point(
                         x=float(target[0]), y=float(target[1]), z=float(target[2])))
@@ -329,7 +340,7 @@ def main():
                                           motion=motion, events=events, statuses=statuses))
 
             wait_for(lambda: (node.manager.feedback_ready() and node.manager.obstacle_data_ready()
-                              and node.manager.rrt_human_ready()
+                              and (args.startup_without_camera or node.manager.rrt_human_ready())
                               and node.manager.motion_status == 'IDLE'
                               and node.manager.target_base is not None
                               and np.max(np.abs(node.manager.target_base - target)) < 1e-6))
@@ -377,6 +388,10 @@ def main():
             if node.rrt_shadow is not None:
                 wait_for(lambda: time.monotonic() - node.rrt_shadow.last_started
                          > node.rrt_shadow.settings['retry_interval'] + .1)
+            if args.startup_without_camera:
+                assert node.manager.human_status == 'UNKNOWN'
+                send_human = True
+                wait_for(lambda: node.manager.human_status == 'OBSERVED')
             first_count = len(trajectories)
             target = targets[0]
             send_target = True
@@ -399,6 +414,7 @@ def main():
                           connected_graph_fixture=args.connected_graph,
                           test_goal_gap=args.goal_gap, first_goal_selection=first_selection,
                           changing_human_geometry=args.changing_human,
+                          requested_slice_ms=args.rrt_slice_ms,
                           visual_mode=node.rrt_display.settings['mode'],
                           visual_statuses=visual_statuses,
                           live_progress_packets=(node.rrt_shadow.live_packets_received
@@ -419,6 +435,7 @@ def main():
                           trajectory_messages=len(trajectories), rrt_events=events,
                           rrt_marker_points=marker_points,
                           planning_statuses=statuses, motion_statuses=motion,
+                          startup_without_camera=args.startup_without_camera,
                           camera_loss_caused_stop=True,
                           no_execute_or_release_after_camera_loss=True,
                           measured_q_after_stop=node.manager.current_q.tolist(),
@@ -439,6 +456,8 @@ def main():
                      ROOT / 'src/planning/planning/rrt_fallback.py',
                      ROOT / 'src/planning/planning/rrt_shadow.py',
                      ROOT / 'src/planning/planning/rrt_trace.py',
+                     ROOT / 'src/planning/planning/algorithms/rrt_session.py',
+                     ROOT / 'src/planning/planning/algorithms/human_collision.py',
                      ROOT / 'src/planning/planning/visualization/rrt_animation.py',
                      ROOT / 'src/planning/planning/visualization/rrt_display.py']
             report['source_sha256'] = {str(p.relative_to(ROOT)): hashlib.sha256(

@@ -5,6 +5,8 @@ import unittest
 import numpy as np
 
 from planning.algorithms.rrt_connect import RRTConnectPlanner
+from planning.algorithms.rrt_session import RRTConnectSession
+from planning.rrt_trace import SearchTrace
 
 
 def q(x, y=0.):
@@ -92,6 +94,21 @@ class RRTConnectTests(unittest.TestCase):
         self.assert_path(path, start, goal)
         self.assertEqual(len(path), 2)
         self.assertEqual(planner.last_statistics['iterations'], 0)
+
+    def test_backward_first_probes_only_when_direct_edge_is_blocked(self):
+        for planner_type, method in ((RRTConnectPlanner, 'plan'),
+                                     (RRTConnectSession, 'plan_slice')):
+            with self.subTest(planner=planner_type.__name__):
+                trace = SearchTrace()
+                planner = planner_type(self.checker, clock=lambda: 0., trace=trace,
+                                          project_position=lambda point: point[:3].copy())
+                path = getattr(planner, method)(self.start, self.goal, seed=9)
+                self.assert_path(path)
+                samples = [event for event in trace.events
+                           if event['event'] == 'SAMPLE_GENERATED']
+                self.assertEqual(samples[0]['sample_kind'], 'backward')
+                self.assertLess(samples[0]['q'][0], self.start[0])
+                self.assertTrue(all(event['sample_kind'] == 'uniform' for event in samples[1:]))
 
     def test_fixed_seed_reproduces_both_tree_branches_without_input_mutation(self):
         planner = self.planner()

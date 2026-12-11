@@ -25,6 +25,30 @@ handshake as the existing RRT fallback.
 
 ## What is shared and what is compared
 
+For a graph-only comparison, use `planner_mode: gng` and set
+`planning.astar.algorithm` to `astar`, `dijkstra`, or `combined`.
+Dijkstra uses the same roadmap and validation, with a zero heuristic.
+`dijkstra` and graph `combined` require `planning.astar.mode: incremental`.
+Graph `combined` gives A* `primary_budget_s` seconds (10 by default), measured
+across snapshot retries for the same planning request. It starts Dijkstra
+after that deadline, or after a fresh, completed `NO_GRAPH_PATH` in
+graph-only mode, using a new
+snapshot subject to the same safety checks. The log records
+`DIJKSTRA_FALLBACK`, the switch reason, and `GNG_DIJKSTRA` when it finds a
+route. A valid A* result completed before the deadline keeps priority.
+
+This graph policy is independent of the top-level `planner_mode: combined`,
+which also enables RRT. The A*-timeout-to-RRT setting applies when the graph
+algorithm is `astar`. With both combined modes selected, a definitive
+`NO_GRAPH_PATH` from either graph algorithm can request RRT directly. With
+`fallback_on_timeout: true`, Dijkstra also hands off to RRT after
+`dijkstra_budget_s` seconds across snapshot retries. The timeout trigger
+is `DIJKSTRA_BUDGET_EXHAUSTED`.
+
+In `planner_mode: combined`, rejecting an A* or Dijkstra route at a waypoint
+or edge also gives RRT the next attempt (`GRAPH_PATH_REJECTED`). Admission
+still waits for a valid start, a valid goal and the normal Motion handshake.
+
 These modes compare the **primary online path-search policy**, not GNG training
 or a completely independent end-to-end RRT stack. All modes retain the same
 target window, joint limits, collision geometry/margins, target GUI, goal
@@ -45,11 +69,12 @@ not invoke the graph-based safe-position fallback. Report recovery episodes
 separately when comparing policies. An invalid primary RRT start is rejected;
 it is not permission to grow an RRT tree out of contact.
 
-The experimental `simulation_only_ignore_unknown=True` policy is preserved
-for ordinary graph operation. RRT still requires fresh OBSERVED or certified
-EMPTY input. Fair trials should begin with fresh feedback, obstacles and human
-data for all modes; do not compare a graph startup UNKNOWN exemption against
-an RRT request that is correctly waiting for input.
+YAML `planning.human_avoidance.simulation_only_ignore_unknown` applies to GNG
+and execution-capable RRT in MuJoCo. When enabled, either can start without
+camera data before a human is observed. Loss of a human observation still
+requires STOP until valid observations return. A fresh EMPTY observation can
+reset the observed-human latch. Physical Planning always requires valid vision.
+Compare planners with the same camera policy and inputs.
 
 ## Worker settings and old configurations
 

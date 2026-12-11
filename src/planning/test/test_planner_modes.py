@@ -88,8 +88,10 @@ class RoutingTests(FallbackFixture):
             self.assertEqual(self.m.step().status, 'GOAL_UNREACHABLE')
         self.assertFalse(self.m.rrt_fallback_pending)
 
-    def test_rrt_unknown_does_not_borrow_simulation_override(self):
+    def test_rrt_requires_camera_when_simulation_override_disabled(self):
         self.m.planner_mode = 'rrt'
+        self.m.human_observed_since_empty = False
+        self.m.simulation_only_ignore_unknown = False
         self.m.human_status = 'UNKNOWN'
         self.p.collision_filter.human_status = 'UNKNOWN'
         self.m.step()

@@ -96,9 +96,13 @@ class PlanningNode(Node):
             "human_avoidance", {}
         )
 
-        self.human_enabled = bool(
-            human_config.get("enabled", False)
+        simulation = robot.get("mode") == "simulation"
+        camera_optional = human_config.get(
+            "simulation_only_ignore_unknown", get("simulation_only_ignore_unknown")
         )
+        if not isinstance(camera_optional, bool):
+            raise ValueError("simulation_only_ignore_unknown must be a YAML boolean")
+        self.human_enabled = not simulation or bool(human_config.get("enabled", False))
 
         human_timeout = float(
             human_config.get("data_timeout", 0.5)
@@ -141,7 +145,7 @@ class PlanningNode(Node):
             obstacle_timeout=get("obstacle_timeout"),
             execute_path=bool(get("execute_path")),
             human_avoidance_enabled=self.human_enabled,
-            simulation_only_ignore_unknown=bool(get("simulation_only_ignore_unknown")),
+            simulation_only_ignore_unknown=simulation and camera_optional,
             human_margin_recovery_enabled=robot.get("mode") == "simulation",
             profiling_enabled=bool(get("profile_planning")),
         )
@@ -289,7 +293,8 @@ class PlanningNode(Node):
             self.manager.rrt_fallback_enabled = self.rrt_mode == 'fallback'
             if self.manager.rrt_fallback_enabled:
                 self.manager.rrt_wait_timeout = self.rrt_shadow.fallback_budget
-                self.manager.rrt_validation_budget = self.rrt_shadow.settings['validation_budget']
+                self.manager.rrt_validation_budget = self.rrt_shadow.manager_validation_budget
+                self.manager.rrt_session_repair_enabled = True
             self.rrt_shadow_pub = self.create_publisher(String, '/planning/rrt_shadow', 10)
             self.rrt_events_pub = self.create_publisher(String, '/planning/rrt/events', 10)
             self.rrt_shadow_timer = self.create_timer(.05, self.observe_rrt)

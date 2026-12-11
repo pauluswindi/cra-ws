@@ -48,7 +48,7 @@ class SettingsTests(unittest.TestCase):
 
 class SliceAccountingTests(unittest.TestCase):
     def job(self, limit=4):
-        workspace = SimpleNamespace(capture=lambda _: None,
+        workspace = SimpleNamespace(capture=lambda *_: None,
                                     planner=SimpleNamespace(last_plan_failure='NONE'))
         job = GraphSearch(workspace, None, np.zeros(5), np.zeros(3), 1, .12, .04,
                           astar_settings({'astar': {'max_operations_per_slice': limit}}))
@@ -236,6 +236,62 @@ class NativeExecutionTests(unittest.TestCase):
         manager.update_joint_state(manager.current_q)
         manager.update_obstacles([])
         manager.update_human_snapshot(FAR)
+
+    def test_graph_combined_switches_to_dijkstra_at_deadline(self):
+        manager = self.manager(algorithm='combined')
+        self.assertEqual(manager.step().status, 'ASTAR_SEARCHING')
+        self.refresh_inputs(manager, 110.)
+        self.assertEqual(manager.step().status, 'DIJKSTRA_FALLBACK')
+        self.assertEqual(manager.last_graph_search['reason'], 'ASTAR_BUDGET_EXHAUSTED')
+        self.assertEqual(manager.step().status, 'DIJKSTRA_SEARCHING')
+        self.assertEqual(self.finish(manager).status, 'PATH_READY')
+        self.assertEqual(manager.path_source, 'GNG_DIJKSTRA')
+        self.assertFalse(manager.rrt_fallback_pending)
+
+    def test_combined_uses_rrt_directly_after_definitive_no_graph_path(self):
+        manager = self.manager(gap=True, algorithm='combined')
+        self.assertEqual(manager.step().status, 'ASTAR_SEARCHING')
+        self.assertEqual(self.finish(manager).status, 'RRT_SEARCHING')
+        self.assertEqual(manager.rrt_fallback_attempt['trigger'], 'NO_GRAPH_PATH')
+
+    def test_graph_only_combined_uses_dijkstra_after_definitive_no_graph_path(self):
+        manager = self.manager(gap=True, algorithm='combined')
+        manager.planner_mode = 'gng'
+        self.assertEqual(manager.step().status, 'ASTAR_SEARCHING')
+        self.assertEqual(self.finish(manager).status, 'DIJKSTRA_FALLBACK')
+        self.assertEqual(manager.last_graph_search['reason'], 'NO_GRAPH_PATH')
+        self.assertFalse(manager.rrt_fallback_pending)
+        self.assertEqual(manager.step().status, 'DIJKSTRA_SEARCHING')
+
+    def test_dijkstra_budget_reaches_rrt_across_snapshot_retries(self):
+        manager = self.manager(algorithm='combined', primary_budget_s=5.,
+                               dijkstra_budget_s=10., fallback_on_timeout=True)
+        self.assertEqual(manager.step().status, 'ASTAR_SEARCHING')
+        self.refresh_inputs(manager, 105.)
+        self.assertEqual(manager.step().status, 'DIJKSTRA_FALLBACK')
+        self.assertEqual(manager.step().status, 'DIJKSTRA_SEARCHING')
+        for now in (107.1, 109.2, 111.3, 113.4):
+            self.refresh_inputs(manager, now)
+            self.assertEqual(self.finish(manager).status, 'DIJKSTRA_REPLANNING')
+            self.assertEqual(manager.step().status, 'DIJKSTRA_SEARCHING')
+            self.assertEqual(manager.graph_search_deadline, 115.)
+        self.now.return_value = 115.
+        self.assertEqual(manager.step().status, 'WAITING_FOR_FEEDBACK')
+        self.assertFalse(manager.rrt_fallback_pending)
+        self.refresh_inputs(manager, 115.)
+        self.assertEqual(manager.step().status, 'RRT_SEARCHING')
+        self.assertEqual(manager.rrt_fallback_attempt['trigger'], 'DIJKSTRA_BUDGET_EXHAUSTED')
+
+    def test_graph_modes_choose_direct_dijkstra_or_keep_successful_astar(self):
+        for algorithm, first, source in (
+            ('dijkstra', 'DIJKSTRA_SEARCHING', 'GNG_DIJKSTRA'),
+            ('combined', 'ASTAR_SEARCHING', 'GNG_ASTAR'),
+        ):
+            with self.subTest(algorithm=algorithm):
+                manager = self.manager(algorithm=algorithm)
+                self.assertEqual(manager.step().status, first)
+                self.assertEqual(self.finish(manager).status, 'PATH_READY')
+                self.assertEqual(manager.path_source, source)
 
     def test_timeout_survives_expired_snapshots_and_waits_for_live_inputs(self):
         manager = self.manager(fallback_on_timeout=True)

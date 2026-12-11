@@ -23,6 +23,8 @@ from planning.visualization.projection import project_configuration
 
 _CHECKER = None
 _PROGRESS = None
+_SESSION = None
+_SESSION_KEY = None
 
 
 def scene_expiry(checker, scene):
@@ -36,7 +38,7 @@ def scene_expiry(checker, scene):
 
 
 def scene_ready(checker, scene):
-    if scene.get('human_data_kind') == 'EMPTY':
+    if scene.get('human_data_kind') in ('EMPTY', 'SIMULATION_CAMERA_OPTIONAL'):
         return (not scene['human_obstacles_enabled'] and not scene['human_capsules']
                 and time.monotonic() < scene_expiry(checker, scene))
     return checker.human_obstacles_enabled and checker.human_data_ready()
@@ -79,6 +81,7 @@ def _restore(checker, scene):
 
 def run_job(job, checker=None):
     """Run only in the worker (optional checker permits deterministic tests)."""
+    global _SESSION, _SESSION_KEY
     checker = _CHECKER if checker is None else checker
     began = time.perf_counter()
     trace = None
@@ -109,10 +112,11 @@ def run_job(job, checker=None):
                               rejected=record.rejected, path=[],
                               dropped_events=record.dropped_events,
                               dropped_nodes=record.dropped_nodes,
-                              attempt=job['visual_attempt'],
+                              attempt=job['visual_attempt'], session_id=job['visual_attempt'],
                               target_generation=job['visual_generation'],
                               scene_revision=job['scene']['revision'],
                               expires_at=scene_expiry(checker, job['scene']),
+                              human_data_kind=job['scene'].get('human_data_kind', 'OBSERVED'),
                               reason='SEARCHING', live_partial=True)
                 try:
                     # Copy before the queue feeder serializes mutable lists.
@@ -126,9 +130,35 @@ def run_job(job, checker=None):
                 max_events=visual.get('max_events', 512),
                 progress=progress if visual.get('mode') == 'live' else None)
                 if job.get('visualize', False) else None)
-            search = RRTConnectPlanner(
-                checker, time_budget=min(job['search_budget'], remaining), trace=trace)
-            baseline = search.plan(job['start'], job['goal'], seed=job['seed'])
+            project_position = None
+            if job.get('backward_first', False):
+                base, eof = job.get('projection_bodies', ('base_link', 'end_effector'))
+                base_id, eof_id = checker.model.body(base).id, checker.model.body(eof).id
+
+                def project_position(q):
+                    return project_configuration(checker.model, checker.data,
+                                                 checker.qpos_addresses, base_id, eof_id, q)
+
+            if job.get('persistent', False):
+                from planning.algorithms.rrt_session import RRTConnectSession
+                key = (job['visual_attempt'], job['visual_generation'])
+                if key != _SESSION_KEY:
+                    _SESSION = RRTConnectSession(
+                        checker, step_size=job.get('step_size', .15), trace=trace,
+                        project_position=project_position)
+                    _SESSION_KEY = key
+                search = _SESSION
+                if job.get('repair', False):
+                    search.request_repair()
+                trace = search.trace
+                search.time_budget = min(job['search_budget'], remaining)
+                baseline = search.plan_slice(job['start'], job['goal'], seed=job['seed'])
+            else:
+                search = RRTConnectPlanner(
+                    checker, step_size=job.get('step_size', .15),
+                    time_budget=min(job['search_budget'], remaining), trace=trace,
+                    project_position=project_position)
+                baseline = search.plan(job['start'], job['goal'], seed=job['seed'])
             result.update(reason=search.last_plan_failure, search=search.last_statistics)
             if baseline is not None and not job.get('use_preference', True):
                 result['path'] = baseline
@@ -156,7 +186,8 @@ def run_job(job, checker=None):
             raise ValueError('Unknown shadow job kind')
         if not scene_ready(checker, job['scene']):
             result.update(reason='HUMAN_VISION_UNKNOWN', path=None, prepared_path=None)
-        elif (time.perf_counter() - began >= job['total_budget']
+        elif ((result['reason'] != 'SEARCH_PAUSED'
+               and time.perf_counter() - began >= job['total_budget'])
               or time.monotonic() >= job.get('request_deadline', float('inf'))):
             result.update(reason='TIME_BUDGET_EXHAUSTED', path=None, prepared_path=None)
     except Exception as error:
@@ -178,7 +209,8 @@ def run_job(job, checker=None):
                     checker.model, checker.data, checker.qpos_addresses,
                     checker.model.body(base).id, checker.model.body(eof).id, q))
                 result['visualization'] = dict(
-                    projected, scene_revision=job['scene']['revision'],
+                    projected, session_id=job.get('visual_attempt'),
+                    scene_revision=job['scene']['revision'],
                     expires_at=scene_expiry(checker, job['scene']),
                     human_data_kind=job['scene'].get('human_data_kind', 'OBSERVED'),
                     reason=search.last_plan_failure, search_elapsed_s=result['elapsed_s'],
@@ -201,8 +233,11 @@ class ShadowRRTObserver:
                  search_budget=.5, selection_budget=2., preference_search_budget=.8,
                  validation_budget=.5, preferred_clearance=.07, retry_interval=3.,
                  executor=None, projection_bodies=('base_link', 'end_effector'),
-                 visualization=None):
-        settings = dict(search_budget=search_budget, selection_budget=selection_budget,
+                 visualization=None, step_size=.15, backward_first=False):
+        if not isinstance(backward_first, bool):
+            raise ValueError('RRT backward_first must be boolean')
+        self.backward_first = backward_first
+        settings = dict(step_size=step_size, search_budget=search_budget, selection_budget=selection_budget,
                         preference_search_budget=preference_search_budget,
                         validation_budget=validation_budget,
                         preferred_clearance=preferred_clearance, retry_interval=retry_interval)
@@ -262,7 +297,11 @@ class ShadowRRTObserver:
 
     def _submit(self, job):
         if job['kind'] == 'search':
-            job.update(visualization_settings=self.visualization_settings,
+            job.update(step_size=self.settings['step_size'],
+                       backward_first=self.backward_first,
+                       projection_bodies=self.projection_bodies,
+                       persistent=getattr(self, 'persistent', False),
+                       visualization_settings=self.visualization_settings,
                        visual_attempt=self.attempt['sequence'],
                        visual_generation=self.attempt['target_generation'])
         self.job = job

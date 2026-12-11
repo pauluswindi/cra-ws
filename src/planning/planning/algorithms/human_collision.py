@@ -91,6 +91,32 @@ def segment_box_distances(starts, ends, half_extents):
     """
     starts, ends, half_extents = np.broadcast_arrays(
         *[np.asarray(value, dtype=float) for value in (starts, ends, half_extents)])
+    # A segment contained in one box region has a single quadratic. Only
+    # segments crossing a region boundary need the sorted face crossings.
+    start_side = np.sign(starts) * (np.abs(starts) > half_extents)
+    end_side = np.sign(ends) * (np.abs(ends) > half_extents)
+    single_region = np.all(start_side == end_side, axis=-1)
+    result = np.empty(starts.shape[:-1])
+    a, b, half = starts[single_region], ends[single_region], half_extents[single_region]
+    side = start_side[single_region]
+    delta = b - a
+    outside = side != 0.
+    offset = np.where(outside, a - side * half, 0.)
+    slope = np.where(outside, delta, 0.)
+    denominator = np.sum(slope * slope, axis=-1)
+    parameter = np.divide(-np.sum(offset * slope, axis=-1), denominator,
+                          out=np.zeros_like(denominator), where=denominator > 0.)
+    points = a + np.clip(parameter, 0., 1.)[:, None] * delta
+    gaps = np.maximum(np.abs(points) - half, 0.)
+    result[single_region] = np.sqrt(np.sum(gaps * gaps, axis=-1))
+    crossing = ~single_region
+    if np.any(crossing):
+        result[crossing] = _segment_box_crossing_distances(
+            starts[crossing], ends[crossing], half_extents[crossing])
+    return result[()] if result.ndim == 0 else result
+
+
+def _segment_box_crossing_distances(starts, ends, half_extents):
     delta = ends - starts
     crossings = [np.zeros(starts.shape[:-1] + (1,)), np.ones(starts.shape[:-1] + (1,))]
     for face in (-half_extents, half_extents):
@@ -227,3 +253,80 @@ def nearest_human_collision(robot_geometries, capsules, safety_margin, include_p
             for i in range(len(geometries)) for j, item in enumerate(capsules)
         }
     return nearest
+
+
+def geometry_local_box(model, geom_id):
+    """Enclose each supported collision geometry in its local oriented box."""
+    import mujoco
+    kind = model.geom_type[geom_id]
+    size = np.asarray(model.geom_size[geom_id], dtype=float)
+    if kind == mujoco.mjtGeom.mjGEOM_MESH:
+        return mesh_local_box(model, geom_id)
+    if kind in (mujoco.mjtGeom.mjGEOM_BOX, mujoco.mjtGeom.mjGEOM_ELLIPSOID):
+        half = size.copy()
+    elif kind == mujoco.mjtGeom.mjGEOM_SPHERE:
+        half = np.repeat(size[0], 3)
+    elif kind in (mujoco.mjtGeom.mjGEOM_CAPSULE, mujoco.mjtGeom.mjGEOM_CYLINDER):
+        half = np.array([size[0], size[0], size[1]])
+        if kind == mujoco.mjtGeom.mjGEOM_CAPSULE:
+            half[2] += size[0]
+    else:
+        raise ValueError(f'No finite robot OBB for geometry {geom_id}')
+    if not np.isfinite(half).all() or np.any(half <= 0.):
+        raise ValueError('Invalid robot OBB dimensions')
+    return np.zeros(3), half
+
+
+def nearest_obb_collision(geometries, capsules, safety_margin, boxes, include_pairs=False):
+    """OBB-to-capsule clearance only; missing geometry fails closed."""
+    geometries = list(geometries)
+    try:
+        if not geometries or not capsules or len(boxes) != len(geometries):
+            raise ValueError('Incomplete OBB coverage')
+        centers, rotations, halves = (np.asarray([b[i] for b in boxes], dtype=float)
+                                      for i in range(3))
+        n = len(geometries)
+        if (centers.shape != (n, 3) or rotations.shape != (n, 3, 3)
+                or halves.shape != (n, 3) or not np.isfinite(centers).all()
+                or not np.isfinite(rotations).all() or not np.isfinite(halves).all()
+                or np.any(halves <= 0.)
+                or not np.allclose(np.swapaxes(rotations, -1, -2) @ rotations,
+                                   np.eye(3), atol=1e-9, rtol=0.)):
+            raise ValueError('Invalid robot OBB')
+        starts = np.asarray([c[1] for c in capsules]) @ FrameTransform.ROBOT_FROM_MUJOCO_BASE
+        ends = np.asarray([c[2] for c in capsules]) @ FrameTransform.ROBOT_FROM_MUJOCO_BASE
+        radii = np.asarray([c[3] for c in capsules])
+        if (starts.shape != (len(capsules), 3) or ends.shape != starts.shape
+                or not np.isfinite(starts).all() or not np.isfinite(ends).all()
+                or not np.isfinite(radii).all() or np.any(radii <= 0.)):
+            raise ValueError('Invalid human capsule')
+        local_a = np.einsum('gci,gij->gcj', starts[None] - centers[:, None], rotations)
+        local_b = np.einsum('gci,gij->gcj', ends[None] - centers[:, None], rotations)
+        clearances = segment_box_distances(local_a, local_b, halves[:, None]) - radii[None]
+        if not np.isfinite(clearances).all():
+            raise ValueError('Invalid OBB clearance')
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return dict(status='UNKNOWN', clearance=None, reason='INVALID_ROBOT_BOX')
+    # Preserve legacy center/radius diagnostics only; decisions use OBB clearance.
+    geom_centers = np.asarray([g[1] for g in geometries])
+    axes = ends - starts
+    offsets = geom_centers[:, None] - starts[None]
+    length_sq = np.einsum('ij,ij->i', axes, axes)
+    fraction = np.divide(np.einsum('gcj,cj->gc', offsets, axes), length_sq,
+                         out=np.zeros((len(geometries), len(capsules))), where=length_sq > 1e-12)
+    fraction = np.clip(fraction, 0., 1.)
+    center_distances = np.linalg.norm(offsets - fraction[..., None] * axes, axis=-1)
+    ordering = np.lexsort((center_distances.ravel(), clearances.ravel()))
+    i, j = np.unravel_index(ordering[0], clearances.shape)
+    clearance = float(clearances[i, j])
+    result = dict(status='NEAR' if clearance <= safety_margin else 'FAR',
+                  clearance=clearance, robot_geom=geometries[i][0],
+                  body_id=capsules[j][0][0], segment_id=capsules[j][0][1],
+                  safety_margin=float(safety_margin), human_radius=float(radii[j]),
+                  geometry_model='OBB_CAPSULE', box_clearance=clearance,
+                  center_distance=float(center_distances[i, j]),
+                  robot_radius=float(geometries[i][2]))
+    if include_pairs:
+        result['pairs'] = {(i, c[0][0], c[0][1]): float(clearances[i, j])
+                           for i in range(len(geometries)) for j, c in enumerate(capsules)}
+    return result

@@ -9,6 +9,7 @@ import time
 import numpy as np
 
 from planning.rrt_shadow import ShadowRRTObserver, capture_scene, scene_expiry
+from planning.rrt_validation import validation_detail
 
 
 def rrt_settings(planning_config, robot_mode, override=''):
@@ -23,6 +24,9 @@ def rrt_settings(planning_config, robot_mode, override=''):
     if mode not in ('off', 'shadow', 'fallback'):
         raise ValueError('planning.rrt.mode must be off, shadow or fallback')
     budget = settings.pop('fallback_budget', 1.5)
+    if mode != 'fallback':
+        settings.pop('worker_validation_budget', None)
+        settings.pop('manager_validation_budget', None)
     if mode == 'fallback':
         if robot_mode != 'simulation':
             raise ValueError('RRT fallback is simulation-only')
@@ -40,15 +44,21 @@ def fallback_scene(manager):
           and time.monotonic() < manager.human_empty_until and not scene['human_capsules']):
         scene.update(human_data_kind='EMPTY', human_obstacles_enabled=False,
                      human_valid_until=manager.human_empty_until)
+    elif (manager.simulation_camera_optional() and not scene['human_obstacles_enabled']
+          and not scene['human_capsules']):
+        # A simulation exemption is not an EMPTY observation.
+        scene.update(human_data_kind='SIMULATION_CAMERA_OPTIONAL',
+                     human_valid_until=float('inf'))
     else:
-        raise ValueError('No fresh observed or EMPTY human snapshot')
+        raise ValueError('No eligible human snapshot or simulation camera exemption')
     return scene
 
 
 class RRTFallbackCoordinator(ShadowRRTObserver):
     """One job, one result mailbox, one total deadline and no Motion publishers."""
 
-    def __init__(self, *args, fallback_budget=1.2, **kwargs):
+    def __init__(self, *args, fallback_budget=1.2, worker_validation_budget=None,
+                 manager_validation_budget=.5, **kwargs):
         if (isinstance(fallback_budget, bool) or not np.isfinite(fallback_budget)
                 or fallback_budget <= 0.):
             raise ValueError('fallback_budget must be positive and finite')
@@ -56,6 +66,16 @@ class RRTFallbackCoordinator(ShadowRRTObserver):
         self.fallback_budget = float(fallback_budget)
         self.delivery = None
         self.deadline = None
+        self.persistent = True
+        self.worker_validation_budget = (self.settings['validation_budget']
+                                         if worker_validation_budget is None
+                                         else worker_validation_budget)
+        self.manager_validation_budget = manager_validation_budget
+        for value in (self.worker_validation_budget, manager_validation_budget):
+            if isinstance(value, bool) or not np.isfinite(value) or value <= 0.:
+                raise ValueError('Validation budgets must be positive and finite')
+        self.candidate = None
+        self.retry_count = 0
 
     @staticmethod
     def context_reason(manager, attempt, start):
@@ -83,6 +103,49 @@ class RRTFallbackCoordinator(ShadowRRTObserver):
             return 'HUMAN_VISION_UNKNOWN'
         return None
 
+    def _validate_candidate(self, manager):
+        now = time.monotonic()
+        scene = fallback_scene(manager)
+        allowance = min(self.worker_validation_budget * (1. + .5 * self.retry_count),
+                        self.deadline - now,
+                        scene_expiry(manager.planner.collision_filter, scene) - now)
+        if allowance <= 0.:
+            return self._failure('TIME_BUDGET_EXHAUSTED')
+        self._submit(dict(kind='validate', scene=scene, captured_at=now,
+                          start=manager.current_q.copy(), path=self.candidate.copy(),
+                          max_segment_delta=manager.planner.max_segment_delta,
+                          sample_step=self.sample_step, total_budget=allowance,
+                          request_deadline=now + allowance, return_prepared=True))
+        return dict(event='VALIDATION_RETRIED', mode='fallback', observation_only=False,
+                    attempt=self.attempt['sequence'], session_id=self.attempt['sequence'],
+                    retry=self.retry_count, budget_s=allowance)
+
+    def _resume_after_validation(self, manager, feedback):
+        self.retry_count += 1
+        if feedback['reason'] != 'VALIDATION_FAILED':
+            event = self._validate_candidate(manager)
+        else:
+            now = time.monotonic()
+            scene = fallback_scene(manager)
+            allowance = min(self.settings['search_budget'], self.deadline - now,
+                            scene_expiry(manager.planner.collision_filter, scene) - now)
+            if allowance <= 0.:
+                return self._failure('TIME_BUDGET_EXHAUSTED')
+            self._submit(dict(kind='search', scene=scene, captured_at=now,
+                              start=self.attempt['start'].copy(), goal=self.attempt['goal'].copy(),
+                              seed=self.attempt['sequence'], search_budget=allowance,
+                              total_budget=allowance, sample_step=self.sample_step,
+                              request_deadline=min(self.deadline, scene_expiry(
+                                  manager.planner.collision_filter, scene)),
+                              repair=True, use_preference=False,
+                              visualize=self.visualization_requested,
+                              projection_bodies=self.projection_bodies))
+            event = dict(event='SESSION_REPAIR_SUBMITTED', mode='fallback', observation_only=False,
+                         attempt=self.attempt['sequence'], session_id=self.attempt['sequence'])
+        event.update(validation_reason=feedback['reason'],
+                     validation_detail=validation_detail(feedback.get('failure')))
+        return event
+
     def _failure(self, reason):
         self.delivery = dict(sequence=self.attempt['sequence'],
                              target_generation=self.attempt['target_generation'], reason=reason)
@@ -90,6 +153,7 @@ class RRTFallbackCoordinator(ShadowRRTObserver):
                     reason=reason, attempt=self.attempt['sequence'])
 
     def tick(self, manager):
+        manager.rrt_session_repair_enabled = True
         if self.disabled:
             if manager.rrt_fallback_pending:
                 self.attempt = dict(manager.rrt_fallback_attempt)
@@ -133,8 +197,26 @@ class RRTFallbackCoordinator(ShadowRRTObserver):
             event = dict(event='RESULT', mode='fallback', observation_only=False,
                          attempt=self.attempt['sequence'], kind=result['kind'],
                          reason=result['reason'], worker_pid=result.get('worker_pid'),
+                         session_id=self.attempt['sequence'],
+                         slices=result.get('search', {}).get('slices'),
+                         active_nodes=result.get('search', {}).get('active_nodes'),
                          elapsed_s=result.get('elapsed_s'),
                          capture_to_result_s=now - self.job['captured_at'])
+            if result['reason'] == 'SEARCH_PAUSED':
+                scene = fallback_scene(manager)
+                allowance = min(self.settings['search_budget'], self.deadline - now,
+                                scene_expiry(manager.planner.collision_filter, scene) - now)
+                if allowance <= 0.:
+                    return self._failure('TIME_BUDGET_EXHAUSTED')
+                job = dict(self.job, scene=scene, captured_at=now,
+                           search_budget=allowance, total_budget=allowance,
+                           request_deadline=min(self.deadline, scene_expiry(
+                               manager.planner.collision_filter, scene)))
+                self._submit(job)
+                return dict(event, event='SEARCH_CONTINUED')
+            if result['kind'] == 'validate' and result['reason'] in (
+                    'VALIDATION_FAILED', 'TIME_BUDGET_EXHAUSTED'):
+                return self._resume_after_validation(manager, result)
             if result['reason'] != 'NONE':
                 return dict(event, **self._failure(result['reason']))
             if result['kind'] == 'search':
@@ -144,17 +226,10 @@ class RRTFallbackCoordinator(ShadowRRTObserver):
                         or not np.array_equal(path[0], self.attempt['start'])
                         or not np.array_equal(path[-1], self.attempt['goal'])):
                     return self._failure('ENDPOINT_MISMATCH')
-                scene = fallback_scene(manager)
-                allowance = min(self.settings['validation_budget'], self.deadline - now,
-                                scene_expiry(manager.planner.collision_filter, scene) - now)
-                if allowance <= 0.:
-                    return self._failure('TIME_BUDGET_EXHAUSTED')
-                self._submit(dict(kind='validate', scene=scene, captured_at=now,
-                                  start=manager.current_q.copy(), path=path,
-                                  max_segment_delta=manager.planner.max_segment_delta,
-                                  sample_step=self.sample_step, total_budget=allowance,
-                                  request_deadline=min(self.deadline, now + allowance),
-                                  return_prepared=True))
+                self.candidate = path.copy()
+                submitted = self._validate_candidate(manager)
+                if submitted['event'] == 'FALLBACK_REJECTED':
+                    return submitted
                 return dict(event, event='LATEST_VALIDATION_SUBMITTED')
             checker = manager.planner.collision_filter
             changed = checker.environment_revision != self.job['scene']['revision']
@@ -178,6 +253,15 @@ class RRTFallbackCoordinator(ShadowRRTObserver):
         request = manager.rrt_fallback_attempt
         if not manager.rrt_fallback_pending or request is None:
             return None
+        feedback = request.pop('validation_feedback', None)
+        if feedback is not None:
+            reason = self.context_reason(manager, self.attempt, self.attempt['start'])
+            if reason is not None:
+                return self._failure(reason)
+            if now >= self.deadline:
+                return self._failure('TIME_BUDGET_EXHAUSTED')
+            self.candidate = np.asarray(feedback['candidate'], dtype=float).copy()
+            return self._resume_after_validation(manager, feedback)
         if request['sequence'] <= self.last_sequence:
             return None
         self.attempt = dict(request)
@@ -197,18 +281,24 @@ class RRTFallbackCoordinator(ShadowRRTObserver):
             request['deadline'] = now + self.fallback_budget
         self.attempt = dict(request)
         scene = fallback_scene(manager)
-        self.deadline = min(request['deadline'], now + self.fallback_budget,
-                            scene_expiry(manager.planner.collision_filter, scene))
-        allowance = min(self.settings['search_budget'], self.deadline - now)
+        # Session lifetime is independent of the first observation's lifetime.
+        # Each worker job retains its own snapshot expiry; neither is extended.
+        self.deadline = min(request['deadline'], now + self.fallback_budget)
+        allowance = min(self.settings['search_budget'], self.deadline - now,
+                        scene_expiry(manager.planner.collision_filter, scene) - now)
         if allowance <= 0.:
             return self._failure('TIME_BUDGET_EXHAUSTED')
         self.discard_reason = None
         self.last_started = now
+        self.retry_count = 0
+        self.candidate = None
         manager.rrt_retry_not_before = now + self.settings['retry_interval']
         self._submit(dict(kind='search', scene=scene, captured_at=now,
                           start=self.attempt['start'].copy(), goal=self.attempt['goal'].copy(),
                           seed=request['sequence'], search_budget=allowance, total_budget=allowance,
-                          sample_step=self.sample_step, request_deadline=self.deadline,
+                          sample_step=self.sample_step,
+                          request_deadline=min(self.deadline, scene_expiry(
+                              manager.planner.collision_filter, scene)),
                           use_preference=False, visualize=self.visualization_requested,
                           projection_bodies=self.projection_bodies))
         return dict(event='SEARCH_SUBMITTED', mode='fallback', observation_only=False,

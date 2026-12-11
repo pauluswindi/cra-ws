@@ -7,6 +7,8 @@ import time
 import mujoco
 import numpy as np
 
+from planning.algorithms.dijkstra import DijkstraPlanner
+
 
 def astar_settings(planning):
     settings = planning.get('astar', {})
@@ -15,6 +17,18 @@ def astar_settings(planning):
     mode = settings.get('mode', 'blocking')
     if mode not in ('blocking', 'incremental'):
         raise ValueError('planning.astar.mode must be blocking or incremental')
+    algorithm = settings.get('algorithm', 'astar')
+    if algorithm not in ('astar', 'dijkstra', 'combined'):
+        raise ValueError('planning.astar.algorithm must be astar, dijkstra or combined')
+    if algorithm != 'astar' and mode != 'incremental':
+        raise ValueError('Dijkstra graph modes require planning.astar.mode: incremental')
+    budgets = {}
+    for name in ('primary_budget_s', 'dijkstra_budget_s'):
+        value = settings.get(name, 10.)
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or not np.isfinite(value) or value <= 0.):
+            raise ValueError(f'planning.astar.{name} must be positive and finite')
+        budgets[name] = float(value)
     fallback_on_timeout = settings.get('fallback_on_timeout', False)
     if not isinstance(fallback_on_timeout, bool):
         raise ValueError('planning.astar.fallback_on_timeout must be a boolean')
@@ -22,7 +36,8 @@ def astar_settings(planning):
     if (isinstance(fallback_after_s, bool) or not isinstance(fallback_after_s, (int, float))
             or not np.isfinite(fallback_after_s) or fallback_after_s <= 0.):
         raise ValueError('planning.astar.fallback_after_s must be positive and finite')
-    result = dict(mode=mode, fallback_on_timeout=fallback_on_timeout,
+    result = dict(mode=mode, algorithm=algorithm, **budgets,
+                  fallback_on_timeout=fallback_on_timeout,
                   fallback_after_s=float(fallback_after_s))
     for name, default, minimum, maximum in (
         ('slice_budget_ms', 10., .1, 100.),
@@ -60,8 +75,17 @@ class GraphSearchWorkspace:
         self.planner.planner.checker = checker
         self.planner.planner.state_cache = {}
         self.planner.planner.edge_cache = {}
+        self.astar = self.planner.planner
+        self.dijkstra = None
 
-    def capture(self, live):
+    def capture(self, live, algorithm='astar'):
+        if algorithm == 'dijkstra' and self.dijkstra is None:
+            self.dijkstra = DijkstraPlanner(
+                self.astar.q, self.live_planner.joint_edges, self.live_planner.joint_costs,
+                self.astar.checker, max_joint_delta=self.astar.max_joint_delta,
+                connection_count=self.astar.connection_count,
+                local_connection_count=self.astar.local_connection_count)
+        self.planner.planner = self.dijkstra if algorithm == 'dijkstra' else self.astar
         self.planner.goal_selector = self.live_planner.goal_selector.fork()
         self.planner.goal_seed = (None if self.live_planner.goal_seed is None
                                   else self.live_planner.goal_seed.copy())
@@ -96,8 +120,8 @@ class GraphSearchWorkspace:
 
 class GraphSearch:
     def __init__(self, workspace, live_checker, start, target, generation,
-                 goal_tolerance, target_clearance, settings, search_graph=True):
-        workspace.capture(live_checker)
+                 goal_tolerance, target_clearance, settings, search_graph=True, algorithm='astar'):
+        workspace.capture(live_checker, algorithm)
         self.workspace = workspace
         self.planner = workspace.planner
         self.start = np.asarray(start).copy()
@@ -107,9 +131,11 @@ class GraphSearch:
         self.target_clearance = target_clearance
         self.settings = settings
         self.search_graph = search_graph
+        self.algorithm = algorithm
         self.goal = None
         self.planned = False
         self.done = False
+        self.completed_at = None
         self.error = None
         self.slices = 0
         self.last_slice_ms = 0.
@@ -167,6 +193,7 @@ class GraphSearch:
                 self.operation_limit_yields += 1
         except StopIteration:
             self.done = True
+            self.completed_at = time.monotonic()
             self.last_yield_reason = 'COMPLETE'
         except Exception as error:
             self.done = True
@@ -196,6 +223,7 @@ class GraphSearch:
 
     def statistics(self, reason=None):
         return dict(slices=self.slices, last_slice_ms=round(self.last_slice_ms, 3),
+                    algorithm=self.algorithm if self.search_graph else None,
                     task='GRAPH_SEARCH' if self.search_graph else 'GOAL_SELECTION',
                     max_slice_ms=round(self.max_slice_ms, 3), work_ms=round(self.work_ms, 3),
                     elapsed_ms=round((time.monotonic() - self.began) * 1000., 3),

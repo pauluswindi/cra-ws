@@ -35,7 +35,8 @@ class RRTConnectPlanner:
     """
 
     def __init__(self, collision_filter, step_size=0.15, time_budget=0.5,
-                 max_iterations=1000, max_nodes=3000, clock=None, trace=None):
+                 max_iterations=1000, max_nodes=3000, clock=None, trace=None,
+                 project_position=None):
         for name, value in [('step_size', step_size), ('time_budget', time_budget)]:
             if isinstance(value, bool) or not np.isfinite(value) or value <= 0.:
                 raise ValueError(f'{name} must be positive and finite')
@@ -59,6 +60,43 @@ class RRTConnectPlanner:
         self.last_error = None
         self.last_statistics = {}
         self.trace = trace
+        self.project_position = project_position
+
+    def _sample(self, tree, goal, random):
+        name = 'start' if tree.from_start else 'goal'
+        kind = 'uniform'
+        sample = None
+        if tree.from_start and self.last_statistics['iterations'] == 1:
+            sample = self._backward_sample(tree.points[0], goal)
+            if sample is not None:
+                kind = 'backward'
+        if sample is None:
+            sample = random.uniform(self.lower, self.upper)
+        if self.trace is not None:
+            self._event('SAMPLE_GENERATED', tree=name, q=sample.tolist(), sample_kind=kind)
+        return sample
+
+    def _backward_sample(self, start, goal):
+        """Rank bounded joint probes by end-effector displacement away from the goal."""
+        if self.project_position is None or not self._alive():
+            return None
+        origin = self.project_position(start)
+        direction = self.project_position(goal) - origin
+        distance = np.linalg.norm(direction)
+        if distance <= 1e-9:
+            return None
+        direction /= distance
+        best, best_projection = None, -1e-6
+        for step in np.concatenate((np.eye(5), -np.eye(5))) * self.step_size:
+            if not self._alive():
+                return None
+            candidate = np.clip(start + step, self.lower, self.upper)
+            projection = float((self.project_position(candidate) - origin) @ direction)
+            if projection < best_projection:
+                best, best_projection = candidate, projection
+        if best is not None:
+            self.last_statistics['backward_sample_projection_m'] = best_projection
+        return best
 
     def _event(self, event, **fields):
         if self.trace is not None:
@@ -98,11 +136,16 @@ class RRTConnectPlanner:
                 or ('STATE_INVALID' if kind == 'state' else 'EDGE_INVALID'))
         return alive and valid
 
+    def _nearest(self, tree, target):
+        delta = tree.points[:tree.size] - target
+        return int(np.argmin(np.einsum('ij,ij->i', delta, delta)))
+
     def _extend(self, tree, target):
         if not self._alive():
             return 'TRAPPED', None
-        delta = tree.points[:tree.size] - target
-        nearest = int(np.argmin(np.einsum('ij,ij->i', delta, delta)))
+        nearest = self._nearest(tree, target)
+        if nearest is None:
+            return 'TRAPPED', None
         name = 'start' if tree.from_start else 'goal'
         if self.trace is not None:
             self._event('NEAREST_SELECTED', tree=name, q=tree.points[nearest].tolist(),
@@ -130,6 +173,8 @@ class RRTConnectPlanner:
         tree.points[index] = candidate
         tree.parents[index] = nearest
         tree.size += 1
+        if hasattr(tree, 'certified'):
+            tree.certified[index] = self.revision
         self.last_statistics['nodes'] += 1
         if self.trace is not None:
             self.trace.node(name, candidate, nearest, self.last_statistics['iterations'])
@@ -247,10 +292,7 @@ class RRTConnectPlanner:
                 if not self._alive():
                     return None
                 self.last_statistics['iterations'] = iteration + 1
-                sample = random.uniform(self.lower, self.upper)
-                if self.trace is not None:
-                    self._event('SAMPLE_GENERATED', tree='start' if first.from_start else 'goal',
-                                q=sample.tolist())
+                sample = self._sample(first, goal, random)
                 status, index = self._extend(first, sample)
                 if status != 'TRAPPED':
                     status, other = self._connect(second, first.points[index])

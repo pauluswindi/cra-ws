@@ -6,7 +6,7 @@ from planning.visualization.rrt_animation import playback_frame, visualization_s
 
 from geometry_msgs.msg import Point
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
-from std_msgs.msg import String
+from std_msgs.msg import String, ColorRGBA
 from visualization_msgs.msg import Marker, MarkerArray
 
 
@@ -38,11 +38,21 @@ def marker_batches(visualizer, data, historical=False):
                 if parent >= i:
                     raise ValueError('RRT parent must precede its child')
                 lines.extend((nodes[parent]['xyz'], node['xyz']))
+
+        def node_color(node):
+            rgb = color if node.get('verified', True) else (.55, .55, .55)
+            if not node.get('active', True):
+                rgb = (1., .15, .1)
+            return ColorRGBA(r=rgb[0], g=rgb[1], b=rgb[2], a=1.)
+
         namespace = 'rrt_' + name + '_tree'
         batch(name + '_tree', [
             marker(namespace + '_nodes', Marker.POINTS, .009, color,
                    [n['xyz'] for n in nodes]),
             marker(namespace + '_edges', Marker.LINE_LIST, .002, color, lines)])
+        batches[name + '_tree'].markers[0].colors = [node_color(n) for n in nodes]
+        batches[name + '_tree'].markers[1].colors = [
+            node_color(n) for n in nodes if n['parent'] >= 0 for _ in range(2)]
     batch('final_path', [marker('rrt_final_path', Marker.LINE_STRIP, .008, (.7, .15, 1.),
                                 data['path'])])
     # Unknown outcomes are separate from confirmed geometric rejections.
@@ -70,6 +80,8 @@ def marker_batches(visualizer, data, historical=False):
                  'lines are not Cartesian trajectories')
     if step:
         text.text += f"\n{step['event']} {step.get('reason', '')}"
+        if step.get('sample_kind') == 'backward':
+            text.text += ' / BACKWARD SAMPLE'
     text.text += (f"\nDisplay omitted: {data.get('dropped_nodes', 0)} nodes, "
                   f"{data.get('dropped_events', 0)} events")
     text.lifetime.nanosec = 600_000_000
@@ -118,8 +130,12 @@ class RRTDisplay:
         self.status(reason)
 
     def accept(self, data):
+        same_session = (self.data is not None and data.get('session_id') is not None
+                        and self.data.get('session_id') == data['session_id']
+                        and self.data.get('target_generation') == data.get('target_generation'))
         self.data = data
-        self.accepted_at = time.monotonic()
+        if not same_session:
+            self.accepted_at = time.monotonic()
         self.last_publish = float('-inf')
 
     def tick(self, manager):
@@ -148,6 +164,8 @@ class RRTDisplay:
             label = ('LIVE SEARCH' if partial else 'LIVE SEARCH RESULT')
             if not live:
                 label = 'SEARCH REPLAY'
+            if self.data.get('human_data_kind') == 'SIMULATION_CAMERA_OPTIONAL':
+                label += ' / SIMULATION WITHOUT CAMERA DATA'
             if historical:
                 label += ' / HISTORICAL SCENE'
             elapsed = self.data.get('search_elapsed_s')
@@ -157,6 +175,7 @@ class RRTDisplay:
                          for e in self.data.get('events', []))
             if fraction >= 1. and direct:
                 label += ' / DIRECT CONNECTION'
+            label += f" / session {self.data.get('session_id', '?')}"
             label += f' / Planning: {manager.status} / candidate only'
             frame['visual_label'] = label
             self.batches = marker_batches(self.visualizer, frame)
@@ -168,6 +187,8 @@ class RRTDisplay:
                     marker.lifetime.nanosec = int((lifetime % 1.) * 1e9)
                     if historical and marker.type != Marker.TEXT_VIEW_FACING:
                         marker.color.a = .35
+                        for color in marker.colors:
+                            color.a = .35
             for layer, array in self.batches.items():
                 self.publishers[layer].publish(array)
             self.status_pub.publish(String(data=label))

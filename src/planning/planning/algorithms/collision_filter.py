@@ -7,8 +7,8 @@ import mujoco
 import numpy as np
 
 from planning.algorithms.human_collision import (
-    mesh_local_box,
-    nearest_human_collision,
+    geometry_local_box,
+    nearest_obb_collision,
     parse_human_snapshot,
     point_segment_distance,
 )
@@ -154,9 +154,8 @@ class CollisionFilter:
             )
 
         self.robot_human_boxes = {
-            geom: mesh_local_box(self.model, geom)
+            geom: geometry_local_box(self.model, geom)
             for geom in sorted(self.robot_geoms)
-            if self.model.geom_type[geom] == mujoco.mjtGeom.mjGEOM_MESH
         }
 
         self.obstacle_geoms = {}
@@ -300,9 +299,9 @@ class CollisionFilter:
         else:
             self.human_report_cache_misses += 1
             geoms, boxes = self._human_geometry_after_forward(geom_ids)
-            report = nearest_human_collision(
-                geoms, self.human_capsules, self.human_safety_margin,
-                include_pairs=include_pairs, robot_boxes=boxes,
+            report = nearest_obb_collision(
+                geoms, self.human_capsules, self.human_safety_margin, boxes,
+                include_pairs=include_pairs,
             )
         if not self.human_data_ready():
             return {"status": "UNKNOWN", "clearance": None, "reason": "HUMAN_DATA_UNKNOWN"}
@@ -315,7 +314,7 @@ class CollisionFilter:
         return report
 
     def _human_geometry_after_forward(self, geom_ids):
-        """Prepare the same sphere/mesh-box inputs only on a cache miss."""
+        """Prepare OBB transforms and legacy center/radius diagnostics on cache miss."""
         base_position = self.data.xpos[self.base_id]
         base_rotation = self.data.xmat[self.base_id].reshape(3, 3)
 

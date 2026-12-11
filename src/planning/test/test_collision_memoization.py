@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 
 from planning.algorithms.collision_filter import CollisionFilter
-from planning.algorithms.human_collision import nearest_human_collision
+from planning.algorithms.human_collision import nearest_obb_collision
 from planning.human_capsule_monitor import HumanCapsule, HumanSnapshot
 from simulation.frame_transform import FrameTransform
 
@@ -19,7 +19,7 @@ START = np.array([.023162707686424255, -1.3472504615783691,
                   1.1848934888839722, -.5477003455162048, .6865991950035095])
 FAR = HumanSnapshot('OBSERVED', 'CAPSULES_PRESENT', (
     HumanCapsule(1, 0, (10., 10., 10.), (10., 10., 11.), .05),))
-QUERY = 'planning.algorithms.collision_filter.nearest_human_collision'
+QUERY = 'planning.algorithms.collision_filter.nearest_obb_collision'
 
 
 class HumanCollisionMemoizationTests(unittest.TestCase):
@@ -39,7 +39,7 @@ class HumanCollisionMemoizationTests(unittest.TestCase):
 
     def test_exact_repeat_reuses_geometry_but_still_runs_forward_kinematics(self):
         c = self.checker
-        with patch(QUERY, wraps=nearest_human_collision) as query, \
+        with patch(QUERY, wraps=nearest_obb_collision) as query, \
                 patch.object(c, '_set_joint_configuration',
                              wraps=c._set_joint_configuration) as forward:
             first = c.human_collision_report(START)
@@ -80,7 +80,7 @@ class HumanCollisionMemoizationTests(unittest.TestCase):
         c.set_human_capsules(FAR)
         self.assertEqual(c.environment_revision, revision)
         self.assertEqual(len(c._human_report_cache), 0)
-        with patch(QUERY, wraps=nearest_human_collision) as query:
+        with patch(QUERY, wraps=nearest_obb_collision) as query:
             c.human_collision_report(START)
             self.assertEqual(query.call_count, 1)
 
@@ -138,13 +138,14 @@ class HumanCollisionMemoizationTests(unittest.TestCase):
         self.assertEqual(c.human_report_cache_hits, 0)
         c.robot_human_boxes = {}
         updated = c._human_collision_after_forward(True)
-        self.assertEqual(updated['geometry_model'], 'SPHERE')
+        self.assertEqual(updated['status'], 'UNKNOWN')
+        self.assertEqual(updated['reason'], 'INVALID_ROBOT_BOX')
         self.assertEqual(c.human_report_cache_hits, 0)
 
     def test_cache_is_bounded_and_can_be_disabled(self):
         for capacity in (0, 2):
             c = self.make_checker(capacity)
-            with patch(QUERY, wraps=nearest_human_collision) as query:
+            with patch(QUERY, wraps=nearest_obb_collision) as query:
                 for delta in (0., .01, .02, 0.):
                     q = START.copy()
                     q[0] += delta

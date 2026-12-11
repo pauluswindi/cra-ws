@@ -152,7 +152,8 @@ class RobotVisualizationTests(unittest.TestCase):
         visualizer.forward_kinematics([.7, -1.1, .8, -.3, .2])
         visualizer.publish_robot()
         bounds = self.node.messages['/planning/robot_collision_bounds'][-1].markers
-        self.assertEqual(len(bounds), 10)
+        self.assertEqual(len(bounds), 5)
+        self.assertTrue(all(marker.type == Marker.CUBE for marker in bounds))
         base = visualizer.data.xpos[visualizer.base_id]
         conversion = (FrameTransform.ROBOT_FROM_MUJOCO_BASE
                       @ visualizer.data.xmat[visualizer.base_id].reshape(3, 3).T)

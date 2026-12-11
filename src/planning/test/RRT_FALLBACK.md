@@ -25,7 +25,7 @@ The integration uses the existing worker, not another collision model or
 parallel search backlog:
 
 1. PlanningManager exhausts its usual graph/alternative-goal attempts. With
-   valid input, fresh feedback/obstacles, fresh OBSERVED or EMPTY human data,
+   valid input, fresh feedback/obstacles, an eligible camera state,
    an idle/stopped robot and no active recovery/fault, it enters RRT_SEARCHING.
    This precedes the existing safe-position recovery. A STOPPED robot must
    already be owned by Planning; a manual stop is not released by this feature.
@@ -51,10 +51,10 @@ parallel search backlog:
    Changed-context results request primary replanning. Running discarded jobs
    drain before another submission; a late result cannot revive an old attempt.
 
-During an active RRT trajectory, UNKNOWN/expired human observations request
-STOP even if the primary simulation experiment can otherwise ignore UNKNOWN.
-Fresh EMPTY observations permit static-obstacle planning only until their
-original expiry. Human collision and path revalidation during execution still
+RRT shares the GNG camera policy. In simulation, the YAML setting
+`planning.human_avoidance.simulation_only_ignore_unknown` permits startup
+without observations. Loss of data after a human has been observed still
+requests STOP. A fresh EMPTY observation can reset that latch. Human collision and path revalidation during execution still
 use the existing manager. Invalid starts, human-margin intrusions, unreachable
 goals and Motion faults retain their existing handling; they do not authorize
 ordinary RRT to escape a collision.

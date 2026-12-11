@@ -245,16 +245,17 @@ class NativeProjectionTests(unittest.TestCase):
         with patch('time.monotonic', return_value=100.):
             p = self.p
             configure(p.collision_filter, FAR)
+            timeout = p.collision_filter.human_data_timeout
             job = dict(kind='search', scene=capture_scene(p.collision_filter), sample_step=.01,
                        search_budget=2., selection_budget=3., preference_search_budget=.8,
                        total_budget=5., preferred_clearance=.07, start=START, goal=GOAL, seed=9,
-                       visualize=True)
+                       visualize=True, backward_first=True)
             result = run_job(job, p.collision_filter)
             self.assertEqual(result['reason'], 'NONE')
             data = result['visualization']
             self.assertTrue(data['path'])
             self.assertEqual(data['scene_revision'], job['scene']['revision'])
-            self.assertEqual(data['expires_at'], 102.)
+            self.assertEqual(data['expires_at'], 100. + timeout)
             self.assertEqual(len(data['trees']['start']), 1)
 
     def test_actual_human_blocks_direct_edge_without_inserting_it(self):
@@ -268,10 +269,17 @@ class NativeProjectionTests(unittest.TestCase):
             self.assertTrue(c.is_state_valid(GOAL))
             self.assertFalse(c.is_edge_valid(START, GOAL))
             trace = SearchTrace()
-            search = RRTConnectPlanner(c, trace=trace, time_budget=5.)
+            eof = c.model.body('end_effector').id
+            search = RRTConnectPlanner(
+                c, trace=trace, time_budget=5.,
+                project_position=lambda q: project_configuration(
+                    c.model, c.data, c.qpos_addresses, c.base_id, eof, q))
             path = search.plan(START, GOAL, seed=9)
             self.assertIsNotNone(path)
             self.assertEqual(trace.rejected[0]['reason'], 'HUMAN_COLLISION')
+            first_sample = next(e for e in trace.events if e['event'] == 'SAMPLE_GENERATED')
+            self.assertEqual(first_sample['sample_kind'], 'backward')
+            self.assertLess(search.last_statistics['backward_sample_projection_m'], 0.)
             for nodes in trace.trees.values():
                 for node in nodes:
                     self.assertTrue(c.is_state_valid(node['q']))

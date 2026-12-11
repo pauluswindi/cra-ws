@@ -162,8 +162,8 @@ class MeshEnclosureTests(unittest.TestCase):
         checker.set_human_capsules(snapshot)
         with patch.object(checker, 'robot_human_boxes', {}):
             old = checker.human_collision_report(q)
-            self.assertEqual(old['status'], 'NEAR')
-            self.assertAlmostEqual(old['clearance'], .07, places=6)
+            self.assertEqual(old['status'], 'UNKNOWN')
+            self.assertEqual(old['reason'], 'INVALID_ROBOT_BOX')
         report = checker.human_collision_report(q)
         self.assertEqual(report['status'], 'FAR')
         self.assertGreater(report['clearance'], .22)
