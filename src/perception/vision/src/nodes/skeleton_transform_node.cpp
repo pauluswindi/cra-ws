@@ -40,6 +40,12 @@ public:
 
 private:
     void skeletonCallback(const visualization_msgs::msg::MarkerArray::SharedPtr msg) {
+        // The Kinect publishes an empty array for a completed zero-body frame.
+        if (msg->markers.empty()) {
+            camera_frame_pub_->publish(*msg);
+            base_frame_pub_->publish(*msg);
+            return;
+        }
         visualization_msgs::msg::MarkerArray filtered;
         filtered.markers.reserve(msg->markers.size());
 

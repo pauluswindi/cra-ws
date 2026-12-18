@@ -1,0 +1,102 @@
+# Active CRA Planning & GNG Configuration (included by robot.yaml)
+
+workspace:
+  path: ~/living-lab/cra_ws/src/planning/data/raw_workspace.npz
+  num_samples: 50000
+  random_seed: 42
+
+gng:
+  graph_path: ~/living-lab/cra_ws/src/planning/data/workspace_graph.npz
+  max_nodes: 1000
+  epochs: 20
+  epsilon_b: 0.05
+  epsilon_n: 0.006
+  max_edge_age: 50
+  lambda: 100
+  error_decay: 0.995
+
+planning:
+  planner_mode: rrt # gng / rrt / combined; restart launch after changing.
+  obstacle_safety_margin: 0.005
+
+  #  Graph Search (GNG + A* / Dijkstra) 
+  astar:
+    mode: incremental # blocking / incremental; restart launch after changing.
+    algorithm: astar # astar / dijkstra / combined (A* first, then Dijkstra).
+    primary_budget_s: 6.0 # Total A* wall time (< data_timeout 10s) before Dijkstra.
+    dijkstra_budget_s: 6.0 # Total Dijkstra time (< data_timeout 10s) before RRT.
+    slice_budget_ms: 10.0 # Incremental only; one collision query can overrun this soft budget.
+    slice_period_ms: 10.0 # Yield to ROS callbacks between search slices.
+    max_operations_per_slice: 2048
+    fallback_on_timeout: true # Combined + incremental only; false keeps fallback on NO_GRAPH_PATH.
+    fallback_after_s: 6.0 # Shared A* time when algorithm is astar-only.
+
+  joint_graph:
+    max_candidates: 4
+    nearest_pool: 64
+    max_joint_delta: 0.8
+
+  #  Goal Selection & Human Safety 
+  goal_selection:
+    retain_valid_goal: true
+    clearance_candidates: 4 # Rank only a bounded pool of valid graph goals.
+    preferred_clearance: 0.07 # Soft preference; the mandatory margin remains 0.05 m.
+    ik_fallback:
+      enabled: true # Simulation only; used only when no valid graph goal is available.
+      max_seeds: 6
+      max_iterations: 80
+      time_budget_ms: 100.0
+      retry_interval: 1.0
+      position_tolerance: 0.001
+
+  human_avoidance:
+    enabled: true
+    simulation_only_ignore_unknown: true # Allow MuJoCo startup without camera data.
+    data_timeout: 10.0 # User-approved simulation trial; capture age is still checked.
+    future_tolerance: 0.1
+    safety_margin: 0.05 # User-approved 5 cm human margin for the simulation trial.
+    planning_margin: 0.07 # Search margin (>= safety_margin) to give anti-jitter buffer above 5 cm STOP.
+    revision_deadband: 0.015 # Suppress SCENE_CHANGED for <= 1.5 cm Kinect jitter; live safety checks stay exact.
+
+  collision_checks:
+    human_report_cache_size: 256 # Exact geometry reuse within the current snapshot.
+
+  path_processing:
+    remove_duplicate_points: true
+
+  execution_progress:
+    enabled: true
+    corridor_tolerance: 0.04 # Joint-space passage evidence, not a collision margin.
+    confirmation_samples: 2
+    handoff_fraction: 0.9
+    max_feedback_step: 0.05
+
+  visualization:
+    workspace_graph_rate_hz: 2.0 # Display only; collision checks keep their normal scheduling.
+
+  #  RRT-Connect (simulation-only; planner_mode above selects rrt/combined) 
+  rrt:
+    # Algorithm & Tree Growth
+    variant: ext_con # ext_ext / ext_con / con_con; restart launch after changing.
+    direct_connection: false # Set false (experiment) to skip straight start-goal shortcut.
+    step_size: 0.20 # RRT extension distance in joint space (rad).
+    backward_first: true # If the direct edge is blocked, try one backward end-effector sample first.
+
+    # Time Budgets & Validation
+    fallback_budget: 6.0 # Total RRT session budget (< data_timeout 10s).
+    search_budget: 2.0 # Per slice; resume within the original fallback_budget.
+    worker_validation_budget: 1.0 # Retried within fresh snapshot and session deadlines.
+    manager_validation_budget: 0.5 # Callback budget remains independent.
+    retry_interval: 3.0
+
+    # RViz Visualization (display-only)
+    visualization_enabled: true # Disable to skip visual trace recording.
+    visualization:
+      mode: playback # live / playback; restart launch after changing.
+      publish_rate_hz: 10.0
+      playback_duration_s: 3.0 # Playback only; never delays Motion.
+      delay_motion_for_playback: true # Simulation demo only: wait for RViz playback before moving robot.
+      show_rejected: true
+      max_nodes_per_tree: 256
+      max_events: 512
+      history_duration_s: 10.0 # Visual history, not a safety certificate.

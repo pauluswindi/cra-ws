@@ -1,0 +1,23 @@
+[INFO] [launch]: All log files can be found below /home/lvinz/.ros/log/2026-12-12-15-59-14-906059-cra-humble-12212
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [component_container-1]: process started with pid [12284]
+[component_container-1] [INFO] [1797065955.277025710] [motion_container]: Load Library: /home/lvinz/living-lab/cra_ws/install/motion/lib/libmotion_component.so
+[component_container-1] [INFO] [1797065955.294542881] [motion_container]: Found class: rclcpp_components::NodeFactoryTemplate<motion::MotionComponent>
+[component_container-1] [INFO] [1797065955.294691562] [motion_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<motion::MotionComponent>
+[component_container-1] [INFO] [1797065955.310671988] [motion_component]: MotionComponent constructed
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/motion_component' in container '/motion_container'
+[component_container-1] [INFO] [1797065955.327141760] [motion_component]: DataModule initialized: /home/lvinz/living-lab/cra_ws/install/cra/share/cra/config/robot.yaml
+[component_container-1] [INFO] [1797065955.490504007] [motion_component]: Control mode: joint_trajectory | target source: simulation_marker
+[component_container-1] [INFO] [1797065955.490570811] [motion_component]: Waiting for joint feedback
+[component_container-1] [INFO] [1797065955.490589903] [motion_component]: MotionComponent initialized
+[component_container-1] [INFO] [1797065955.895765100] [motion_component]: Joint trajectory accepted: 4 waypoints, 4.918 s
+[component_container-1] [WARN] [1797065957.893661952] [motion_component]: Motion stopped and trajectory cancelled
+[component_container-1] [INFO] [1797065958.492095299] [motion_component]: Stop released; waiting for a new command
+[component_container-1] [INFO] [1797065958.692420332] [motion_component]: Joint trajectory accepted: 2 waypoints, 1.068 s
+[component_container-1] [WARN] [1797065958.891606957] [motion_component]: Motion stopped and trajectory cancelled
+[component_container-1] [INFO] [1797065963.291688845] [motion_component]: Stop released; waiting for a new command
+[component_container-1] [INFO] [1797065963.491869028] [motion_component]: Joint trajectory accepted: 2 waypoints, 0.925 s
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [component_container-1]: sending signal 'SIGINT' to process[component_container-1]
+[INFO] [component_container-1]: process has finished cleanly [pid 12284]
+[component_container-1] [INFO] [1797065964.438161748] [rclcpp]: signal_handler(SIGINT/SIGTERM)

@@ -307,6 +307,15 @@ private:
 
     void zoneCallback(const MarkerArray& msg)
     {
+        for (const auto& marker : msg.markers) {
+            if (marker.ns == "humans_in_zone_invalid") {
+                active_body_ids_.clear();
+                last_zone_received_ = rclcpp::Time(0, 0, get_clock()->get_clock_type());
+                last_frame_block_reason_ = "ZONE_SKELETON_LOST";
+                clearOutputs();
+                return;
+            }
+        }
         std::set<int> current_ids;
 
         for (const auto& marker : msg.markers) {
@@ -327,7 +336,7 @@ private:
             clearMarkers();
 
             if (!publishEmptyGeometry()) {
-                publishInvalidGeometry();
+                clearOutputs();
             }
 
             return;
@@ -450,11 +459,21 @@ private:
 
     bool publishEmptyGeometry()
     {
-        if (!active_body_ids_.empty() ||
-            !basicInputsReady() ||
-            !basicFrameValid()) {
+        if (!active_body_ids_.empty()) {
             return false;
         }
+        if (!basicInputsReady()) {
+            last_frame_block_reason_ = !camera_info_ ? "EMPTY_CAMERA_INFO_MISSING" :
+                (!depth_image_ || !isRecent(last_depth_received_)) ? "EMPTY_DEPTH_STALE" :
+                (!body_index_map_ || !isRecent(last_body_index_received_)) ?
+                "EMPTY_BODY_INDEX_STALE" : "EMPTY_ZONE_STALE_OR_MISSING";
+            return false;
+        }
+        if (!basicFrameValid()) {
+            last_frame_block_reason_ = "EMPTY_DEPTH_BODY_SYNC_OR_FRAME_MISMATCH";
+            return false;
+        }
+        last_frame_block_reason_ = "NONE";
 
         const rclcpp::Time frame_stamp(
             depth_image_->header.stamp);

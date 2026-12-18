@@ -1,0 +1,41 @@
+# CRA Kinematics, Motion Control, & Trajectory Configuration (included by robot.yaml)
+
+kinematics:
+  inverse:
+    max_iterations: 5000
+    tolerance: 0.0001
+    damping: 0.01
+    step_size: 0.5
+    max_joint_step: 0.1
+
+  jacobian:
+    damping: 0.01
+
+motion:
+  control_mode: joint_trajectory # cartesian / joint_trajectory
+  target_source: simulation_marker
+  feedback_timeout: 0.2
+
+  cartesian:
+    speed: 0.1
+    gain: 2.0
+    tolerance: 0.01
+
+  joint:
+    speed: 0.40 # Balanced for low-RTF (~0.5x) simulation trial.
+    gain: 2.0
+    tolerance: 0.02
+    start_tolerance: 0.10
+    max_segment_delta: 0.6
+
+  monitoring:
+    goal_timeout: 10.0
+    stall_timeout: 2.0
+    tracking_error_limit: 0.35
+    tracking_error_timeout: 0.5
+
+trajectory:
+  enabled: true
+  distance_step: 0.01
+  curve: linear # linear / ease_in / ease_out / smooth_step / smoother_step
+  replan_threshold: 0.005

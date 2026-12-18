@@ -2,12 +2,14 @@
 
 import math
 
-from planning.rrt_trace import SearchTrace
+from cra_planning_native import project_configuration
+from planning.visualization.rrt_trace import SearchTrace
+from simulation.frame_transform import FrameTransform
 
 
 DEFAULTS = dict(mode='playback', publish_rate_hz=10., playback_duration_s=2.,
-                show_rejected=False, max_nodes_per_tree=256, max_events=512,
-                history_duration_s=3.)
+                delay_motion_for_playback=False, show_rejected=False,
+                max_nodes_per_tree=256, max_events=512, history_duration_s=3.)
 
 
 def visualization_settings(settings=None):
@@ -20,6 +22,8 @@ def visualization_settings(settings=None):
         raise ValueError('RRT visualization mode must be live or playback')
     if type(result['show_rejected']) is not bool:
         raise ValueError('show_rejected must be boolean')
+    if type(result['delay_motion_for_playback']) is not bool:
+        raise ValueError('delay_motion_for_playback must be boolean')
     for key, upper in (('max_nodes_per_tree', 1024), ('max_events', 4096)):
         if type(result[key]) is not int or not 2 <= result[key] <= upper:
             raise ValueError(f'{key} must be an integer from 2 to {upper}')
@@ -59,7 +63,6 @@ class LiveProjection:
         self.cache = {}
 
     def project(self, packet):
-        from planning.visualization.projection import project_configuration
         if self.attempt != packet['attempt']:
             self.cache.clear()
             self.attempt = packet['attempt']
@@ -68,7 +71,8 @@ class LiveProjection:
             key = tuple(q)
             if key not in self.cache:
                 self.cache[key] = project_configuration(
-                    self.model, self.data, self.addresses, self.base, self.eof, q).tolist()
+                    self.model, self.data, self.addresses, self.base, self.eof, q,
+                    FrameTransform.ROBOT_FROM_MUJOCO_BASE).tolist()
             return self.cache[key]
 
         record = SearchTrace()

@@ -4,7 +4,7 @@ import time
 
 import numpy as np
 
-from planning.algorithms.human_collision import segment_box_distances
+from cra_planning_native import segment_box_distances
 
 
 def _point_segment_distance_sq(points, starts, ends):

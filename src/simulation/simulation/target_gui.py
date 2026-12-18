@@ -17,6 +17,25 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.utilities import remove_ros_args
 from geometry_msgs.msg import Point
 from visualization_msgs.msg import Marker
+try:
+    from msgs.msg import HumanCapsuleArray
+except ImportError:
+    HumanCapsuleArray = None
+
+
+def point_human_clearance(point, capsules):
+    """Return minimum 3D surface clearance from point to human capsules, or None."""
+    if not capsules:
+        return None
+    point = np.asarray(point, dtype=float)
+    best = float("inf")
+    for start, end, radius in capsules:
+        vec = end - start
+        norm_sq = float(np.dot(vec, vec))
+        t = 0.0 if norm_sq <= 1e-12 else float(np.clip(np.dot(point - start, vec) / norm_sq, 0.0, 1.0))
+        closest = start + t * vec
+        best = min(best, float(np.linalg.norm(point - closest)) - float(radius))
+    return best
 
 
 def load_workspace(path):
@@ -50,6 +69,9 @@ class TargetGuiNode(Node):
         self.pending_target = None
         self.pending_since = None
         self.command_status = ""
+        self.human_capsules = []
+        self.human_updated_at = None
+        self.human_version = 0
         self.target_pub = self.create_publisher(
             Point, "/simulation/set_target", 10,
         )
@@ -62,6 +84,11 @@ class TargetGuiNode(Node):
             Marker, "/simulation/target_marker", self.target_callback,
             marker_qos,
         )
+        if HumanCapsuleArray is not None:
+            self.human_sub = self.create_subscription(
+                HumanCapsuleArray, "/vision/human/geometry", self.human_callback,
+                QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE),
+            )
 
     def target_callback(self, message):
         """Accept only finite simulation feedback in the verified frame."""
@@ -85,6 +112,31 @@ class TargetGuiNode(Node):
             self.command_status = "Target update confirmed (feedback matches)"
             self.pending_target = None
             self.pending_since = None
+
+    def human_callback(self, message):
+        """Cache latest valid human capsules in base_link for target guarding."""
+        if not message.valid or message.header.frame_id != "base_link":
+            if self.human_capsules:
+                self.human_capsules = []
+                self.human_version += 1
+            return
+        capsules = []
+        for c in message.capsules:
+            s = np.array([c.start.x, c.start.y, c.start.z], dtype=float)
+            e = np.array([c.end.x, c.end.y, c.end.z], dtype=float)
+            r = float(c.radius)
+            if np.isfinite(s).all() and np.isfinite(e).all() and np.isfinite(r):
+                capsules.append((s, e, r))
+        self.human_capsules = capsules
+        self.human_updated_at = time.monotonic()
+        self.human_version += 1
+
+    def active_human_capsules(self):
+        """Return non-stale human capsules or an empty list."""
+        if (self.human_updated_at is not None
+                and time.monotonic() - self.human_updated_at <= self.FEEDBACK_TIMEOUT):
+            return self.human_capsules
+        return []
 
     def connection_status(self):
         """Require a command subscriber and recent live target feedback."""
@@ -124,20 +176,49 @@ class TargetGuiNode(Node):
             self.pending_target = None
             self.pending_since = None
 
+    def human_callback(self, message):
+        """Cache latest valid human capsules in base_link for target guarding."""
+        if not message.valid or message.header.frame_id != "base_link":
+            if self.human_capsules:
+                self.human_capsules = []
+                self.human_version += 1
+            return
+        capsules = []
+        for c in message.capsules:
+            s = np.array([c.start.x, c.start.y, c.start.z], dtype=float)
+            e = np.array([c.end.x, c.end.y, c.end.z], dtype=float)
+            r = float(c.radius)
+            if np.isfinite(s).all() and np.isfinite(e).all() and np.isfinite(r):
+                capsules.append((s, e, r))
+        self.human_capsules = capsules
+        self.human_updated_at = time.monotonic()
+        self.human_version += 1
+
+    def active_human_capsules(self):
+        """Return non-stale human capsules or an empty list."""
+        if (self.human_updated_at is not None
+                and time.monotonic() - self.human_updated_at <= self.FEEDBACK_TIMEOUT):
+            return self.human_capsules
+        return []
+
 
 class TargetGUI:
     """Keep a shared local preview for the XY and XZ mouse projections."""
 
-    def __init__(self, root, node, workspace_path, sample_warning_distance):
+    def __init__(self, root, node, workspace_path, sample_warning_distance,
+                 human_margin=0.06):
         self.root = root
         self.node = node
         self.workspace = load_workspace(workspace_path)
         self.minimum = self.workspace.min(axis=0)
         self.maximum = self.workspace.max(axis=0)
         self.sample_warning_distance = sample_warning_distance
+        self.human_margin = human_margin
         self.preview = None
         self.drag_axes = None
         self.feedback_version = -1
+        self.human_version = -1
+        self.human_had_capsules = False
         self.command_status = ""
         self.was_connected = False
         self.entry_snapshot = ("", "", "")
@@ -159,6 +240,7 @@ class TargetGUI:
         self.canvas.get_tk_widget().grid(row=1, column=0, sticky="nsew")
         self.current_markers = []
         self.preview_markers = []
+        self.human_lines = []
         # Boundaries and proximity checks always use all samples.
         indices = np.random.default_rng(42).choice(
             len(self.workspace), min(12000, len(self.workspace)), replace=False,
@@ -185,8 +267,11 @@ class TargetGUI:
             preview, = axes.plot([], [], "D", color="#e67e22", markersize=9,
                                  markeredgecolor="black", picker=10,
                                  label="Preview Target", zorder=4)
+            human_line, = axes.plot([], [], "-", color="#d9534f", linewidth=4,
+                                    alpha=0.55, label="Human", zorder=2)
             self.current_markers.append(current)
             self.preview_markers.append(preview)
+            self.human_lines.append(human_line)
             axes.legend(loc="upper right", fontsize=8)
         # FrameTransform maps MuJoCo (x, y, z) to CRA (x, -z, y).
         # With +X forward/up on a top view and +Z toward the viewer,
@@ -254,6 +339,12 @@ class TargetGUI:
         if np.any(self.preview < self.minimum) or np.any(
                 self.preview > self.maximum):
             return False, "Target outside workspace bounds"
+        clr = point_human_clearance(self.preview, self.node.active_human_capsules())
+        if clr is not None and clr < self.human_margin:
+            return False, (
+                f"Target blocked by human body (clearance {clr:.3f} m < "
+                f"{self.human_margin:.3f} m)"
+            )
         distance = float(np.sqrt(np.min(np.sum(
             (self.workspace - self.preview) ** 2, axis=1,
         ))))
@@ -281,6 +372,20 @@ class TargetGUI:
             variable.set(value)
         _, message = self.preview_validity()
         self.validity.set(message)
+        self.canvas.draw_idle()
+
+    def refresh_human(self):
+        """Update human capsule overlay segments and recheck target validity."""
+        capsules = self.node.active_human_capsules()
+        xs, ys, zs = [], [], []
+        for start, end, _ in capsules:
+            xs.extend((float(start[0]), float(end[0]), float("nan")))
+            ys.extend((float(start[1]), float(end[1]), float("nan")))
+            zs.extend((float(start[2]), float(end[2]), float("nan")))
+        self.human_lines[0].set_data(ys, xs)
+        self.human_lines[1].set_data(xs, zs)
+        if self.preview is not None:
+            self.validity.set(self.preview_validity()[1])
         self.canvas.draw_idle()
 
     def apply_entries(self, event=None):
@@ -383,6 +488,12 @@ class TargetGUI:
                         self.preview = current.copy()
                         self.refresh_preview()
                     self.canvas.draw_idle()
+            active = bool(self.node.active_human_capsules())
+            if (self.human_version != self.node.human_version
+                    or active != self.human_had_capsules):
+                self.human_version = self.node.human_version
+                self.human_had_capsules = active
+                self.refresh_human()
             unavailable = self.node.connection_status()
             self.set_button.state(
                 ["disabled"] if unavailable or self.preview is None else ["!disabled"]
@@ -428,10 +539,16 @@ def main(args=None):
         "--sample-warning-distance", type=float, default=0.03,
         help="Visual sampling-distance warning in meters (default: 0.03)",
     )
+    parser.add_argument(
+        "--human-margin", type=float, default=0.06,
+        help="Minimum target clearance from human capsules in meters (default: 0.06)",
+    )
     options = parser.parse_args(remove_ros_args(args=argv)[1:])
     if (not np.isfinite(options.sample_warning_distance)
             or options.sample_warning_distance <= 0):
         parser.error("--sample-warning-distance must be finite and positive")
+    if not np.isfinite(options.human_margin) or options.human_margin < 0:
+        parser.error("--human-margin must be finite and non-negative")
     node = None
     root = None
     rclpy.init(args=argv[1:])
@@ -439,7 +556,7 @@ def main(args=None):
         node = TargetGuiNode()
         root = tk.Tk()
         TargetGUI(root, node, options.workspace.expanduser().resolve(),
-                  options.sample_warning_distance)
+                  options.sample_warning_distance, options.human_margin)
         root.mainloop()
     except KeyboardInterrupt:
         pass

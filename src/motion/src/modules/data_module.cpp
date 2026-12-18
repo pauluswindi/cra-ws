@@ -9,6 +9,45 @@
 
 namespace {
 
+void mergeYamlMaps(YAML::Node dst, const YAML::Node& src) {
+    for (const auto& kv : src) {
+        const auto key = kv.first.as<std::string>();
+        if (key == "includes") {
+            continue;
+        }
+        if (dst[key] && dst[key].IsMap() && kv.second.IsMap()) {
+            mergeYamlMaps(dst[key], kv.second);
+        } else {
+            dst[key] = kv.second;
+        }
+    }
+}
+
+YAML::Node loadMergedYaml(const std::filesystem::path& path) {
+    const auto root = YAML::LoadFile(path.string());
+    if (!root || !root.IsMap() || !root["includes"]) {
+        return root;
+    }
+    if (!root["includes"].IsSequence()) {
+        throw std::runtime_error("YAML 'includes' must be a sequence");
+    }
+    YAML::Node merged(YAML::NodeType::Map);
+    const auto base = path.parent_path();
+    for (const auto& entry : root["includes"]) {
+        const auto inc_path = base / entry.as<std::string>();
+        if (!std::filesystem::is_regular_file(inc_path)) {
+            throw std::runtime_error("Included YAML not found: " + inc_path.string());
+        }
+        const auto inc = YAML::LoadFile(inc_path.string());
+        if (!inc || !inc.IsMap()) {
+            throw std::runtime_error("Included YAML must be a map: " + inc_path.string());
+        }
+        mergeYamlMaps(merged, inc);
+    }
+    mergeYamlMaps(merged, root);
+    return merged;
+}
+
 void validatePositive(double value, const std::string& name) {
     if (!std::isfinite(value) || value <= 0.0) {
         throw std::runtime_error(
@@ -42,7 +81,7 @@ DataModule::DataModule(const rclcpp::Node::SharedPtr& node)
         );
     }
 
-    config_ = YAML::LoadFile(config_path.string());
+    config_ = loadMergedYaml(config_path);
 
     validateConfig();
 

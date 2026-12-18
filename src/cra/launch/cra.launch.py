@@ -15,6 +15,30 @@ from launch_ros.actions import Node
 import yaml
 
 
+def _merge_dicts(dst, src):
+    for key, val in src.items():
+        if key == "includes":
+            continue
+        if isinstance(dst.get(key), dict) and isinstance(val, dict):
+            _merge_dicts(dst[key], val)
+        else:
+            dst[key] = val
+
+
+def load_config(path: Path) -> dict:
+    with path.open(encoding="utf-8") as file:
+        root = yaml.safe_load(file) or {}
+    merged = {}
+    for inc in root.get("includes", []):
+        inc_path = path.parent / inc
+        if not inc_path.is_file():
+            raise FileNotFoundError(f"Included YAML not found: {inc_path}")
+        with inc_path.open(encoding="utf-8") as f:
+            _merge_dicts(merged, yaml.safe_load(f) or {})
+    _merge_dicts(merged, root)
+    return merged
+
+
 def configure_latest_log(context, *, settings, helper):
     import runpy
 
@@ -29,8 +53,7 @@ def generate_launch_description():
         Path.home() / "living-lab/cra_ws/src/planning/data"
     )
 
-    with (cra_share / "config/robot.yaml").open(encoding="utf-8") as file:
-        config = yaml.safe_load(file) or {}
+    config = load_config(cra_share / "config/robot.yaml")
     rviz_enabled = config.get("rviz", {}).get("enabled", False)
     if not isinstance(rviz_enabled, bool):
         raise ValueError("rviz.enabled must be a YAML boolean")

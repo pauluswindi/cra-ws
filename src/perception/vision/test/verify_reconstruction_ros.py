@@ -72,7 +72,7 @@ def main():
     marker.header.frame_id, marker.ns, marker.id = 'base_link', 'humans_in_zone', 100
     zone.markers.append(marker)
 
-    def send(empty=False):
+    def send(empty=False, zone_override=None):
         stamp = node.get_clock().now().to_msg()
         for message in (depth, body, info):
             message.header.stamp = stamp
@@ -80,7 +80,8 @@ def main():
             marker.header.stamp = stamp
         pubs['/depth/camera_info'].publish(info)
         pubs['/vision/skeleton/base_frame'].publish(people)
-        pubs['/perception/humans_in_zone'].publish(MarkerArray() if empty else zone)
+        zone_message = (MarkerArray() if empty else zone) if zone_override is None else zone_override
+        pubs['/perception/humans_in_zone'].publish(zone_message)
         pubs['/body_index_map/image_raw'].publish(body)
         pubs['/depth/image_raw'].publish(depth)
 
@@ -112,6 +113,18 @@ def main():
             began = time.monotonic()
             await_result(lambda: any(not m.valid for m in received), send_frames=False, timeout=2.)
             invalid_after = time.monotonic() - began
+            received.clear()
+            await_result(lambda: any(m.valid and not m.capsules for m in received), empty=True)
+            # The workspace watchdog can clear RViz markers while frames still
+            # arrive. Its loss marker must invalidate, never certify EMPTY.
+            received.clear()
+            lost = MarkerArray()
+            marker = Marker()
+            marker.ns = 'humans_in_zone_invalid'
+            marker.action = Marker.DELETE
+            lost.markers.append(marker)
+            send(zone_override=lost)
+            await_result(lambda: any(not m.valid for m in received), send_frames=False)
             received.clear()
             await_result(lambda: any(m.valid and not m.capsules for m in received), empty=True)
             report = dict(scope=__doc__, ros_domain=231, capsules=len(observed.capsules),

@@ -1,0 +1,17 @@
+[INFO] [launch]: All log files can be found below /home/lvinz/.ros/log/2026-12-12-15-48-43-548949-cra-humble-11484
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [component_container-1]: process started with pid [11556]
+[component_container-1] [INFO] [1797065323.922052674] [motion_container]: Load Library: /home/lvinz/living-lab/cra_ws/install/motion/lib/libmotion_component.so
+[component_container-1] [INFO] [1797065323.926416572] [motion_container]: Found class: rclcpp_components::NodeFactoryTemplate<motion::MotionComponent>
+[component_container-1] [INFO] [1797065323.926442575] [motion_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<motion::MotionComponent>
+[component_container-1] [INFO] [1797065323.928902643] [motion_component]: MotionComponent constructed
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/motion_component' in container '/motion_container'
+[component_container-1] [INFO] [1797065323.940190894] [motion_component]: DataModule initialized: /home/lvinz/living-lab/cra_ws/install/cra/share/cra/config/robot.yaml
+[component_container-1] [INFO] [1797065324.077079579] [motion_component]: Control mode: joint_trajectory | target source: simulation_marker
+[component_container-1] [INFO] [1797065324.077129583] [motion_component]: Waiting for joint feedback
+[component_container-1] [INFO] [1797065324.077136816] [motion_component]: MotionComponent initialized
+[component_container-1] [INFO] [1797065326.907552822] [motion_component]: Joint trajectory accepted: 3 waypoints, 3.000 s
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [component_container-1]: sending signal 'SIGINT' to process[component_container-1]
+[INFO] [component_container-1]: process has finished cleanly [pid 11556]
+[component_container-1] [INFO] [1797065330.232733451] [rclcpp]: signal_handler(SIGINT/SIGTERM)

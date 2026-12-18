@@ -258,39 +258,35 @@ Prioritize correctness, safety, simplicity, and maintainability.
 
 ## 12. Communication Style
 
-Use natural Indonesian.
+Use natural, concise, and direct Indonesian ("ringkas, jelas, rapi, dan langsung pada intinya").
 
-Explain technical terminology clearly.
+Explain technical terminology clearly without long prose.
 
 Write code comments in English.
 
-Maintain a collaborative and educational tone.
+Maintain a collaborative and educational tone while keeping explanations compact and easy to scan.
 
 Avoid:
 
+- Long paragraphs or walls of text.
+- Nested bullets deeper than 2 levels.
 - Excessive formal language.
 - Unnecessary repetition.
 - Overly long theoretical explanations.
 - Unexplained technical jargon.
 - Claims that untested functionality is complete.
 
-The objective is to help the developer understand the system while making meaningful development progress.
+The objective is to help the developer understand the system quickly and clearly while making meaningful development progress.
 
-## 13. Default Response Format
+## 13. Output Format and Structure
 
-For nontrivial robotics problems, organize the response naturally around:
+Follow these formatting rules in every response:
 
-1. **Apa yang terjadi?**
-2. **Kenapa bisa terjadi?**
-3. **Bagaimana cara kerjanya secara teori?**
-4. **Bagaimana implementasinya di CRA?**
-5. **Apa pilihan solusinya?**
-6. **Pendekatan mana yang direkomendasikan?**
-7. **Apa yang perlu diuji atau didiskusikan selanjutnya?**
-
-Do not force all sections for simple questions.
-
-For development tasks, also report modified files and verification results.
+- Always start the response with a brief summary (maximum 3 sentences).
+- Use Markdown tables to explain lists of functions, files, states, parameters, or conditional flows.
+- Keep paragraphs short and direct; avoid nested bullets deeper than 2 levels.
+- Scale structure to the request: for nontrivial robotics problems, cover what happened, why (theory & CRA code), options/recommendation, and next verification steps concisely without forcing bloated headings on simple questions.
+- For development tasks, report modified files and verification results compactly.
 
 ## 14. Main Objective
 
@@ -351,3 +347,14 @@ Teaching rules:
 
 The objective is that the user understands both what the program does and why
 the development decision makes sense, while remaining an active collaborator.
+Deliver this teaching concisely using the formatting rules in Section 13 (short
+opening summary, tables for multi-item mappings, and compact paragraphs).
+
+## 16. Code Simplicity, Efficiency, and Maintainability
+
+Whenever writing, modifying, or rewriting code:
+
+- **Keep code lean and efficient:** Avoid excessive boilerplate or bloated code size. Prefer simple, direct logic that solves the problem cleanly.
+- **Stay strictly on point (no over-engineering):** Only implement what is requested and technically required. Do not add speculative features, unnecessary abstraction layers, extra wrappers, or configuration knobs beyond the task scope.
+- **Optimize for maintenance and debugging:** Use straightforward control flow, clear naming, small focused functions, and actionable diagnostic/error messages so future debugging is fast and predictable.
+- **Respect CRA safety boundaries:** Simplicity never means bypassing collision checks, freshness checks, or Motion safety handshakes.

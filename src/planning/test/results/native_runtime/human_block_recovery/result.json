@@ -1,0 +1,3498 @@
+{
+  "connected": true,
+  "human_test": true,
+  "scope": "Native ROS Planning -> Motion -> headless MuJoCo, on isolated domain 229.\n\nTwo-node synthetic roadmaps isolate connected routing and disconnected fallback.\nNo camera or physical robot is used. This is not a live GNG performance test.\n",
+  "passed": true,
+  "expected_source": "GNG_ASTAR",
+  "motion": [
+    "IDLE",
+    "EXECUTING",
+    "STOPPED",
+    "IDLE",
+    "EXECUTING",
+    "STOPPED",
+    "IDLE",
+    "EXECUTING",
+    "COMPLETED"
+  ],
+  "motion_timeline": [
+    {
+      "status": "IDLE",
+      "elapsed_s": 0.7316566289991897
+    },
+    {
+      "status": "EXECUTING",
+      "elapsed_s": 1.1376846829989518
+    },
+    {
+      "status": "STOPPED",
+      "elapsed_s": 3.137148060999607
+    },
+    {
+      "status": "IDLE",
+      "elapsed_s": 3.7340900169983797
+    },
+    {
+      "status": "EXECUTING",
+      "elapsed_s": 3.9364478969982883
+    },
+    {
+      "status": "STOPPED",
+      "elapsed_s": 4.133688649999385
+    },
+    {
+      "status": "IDLE",
+      "elapsed_s": 8.534112731998903
+    },
+    {
+      "status": "EXECUTING",
+      "elapsed_s": 8.734841535999294
+    },
+    {
+      "status": "COMPLETED",
+      "elapsed_s": 9.672562199997628
+    }
+  ],
+  "human_timeline": [
+    {
+      "event": "HUMAN_INSERTED",
+      "elapsed_s": 3.936502107997512
+    },
+    {
+      "event": "HUMAN_MOVED_AWAY",
+      "elapsed_s": 7.942622775997734
+    }
+  ],
+  "path_messages": 3,
+  "telemetry": [
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 0.0,
+        "max_slice_ms": 0.0,
+        "operations_total": 0,
+        "reason": "NOT_RUN",
+        "search_failure": "NOT_RUN",
+        "slices": 0,
+        "work_ms": 0.0
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 29.074344,
+      "commanded_path_id": 0,
+      "current_state_report": {
+        "reason": "WAITING_FOR_FEEDBACK",
+        "robot_geom": "",
+        "status": "UNKNOWN"
+      },
+      "cycle_work_ms": 0.10718499834183604,
+      "goal_selection": {
+        "checked": 0,
+        "ik_attempts": 0,
+        "reason": "SEARCHING",
+        "rejected": {},
+        "source": "",
+        "valid_graph": 0,
+        "valid_ik": 0,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": false,
+      "path_failure_id": 0,
+      "path_validation": "NONE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 2,
+      "rrt_admission_reason": "WAITING_FOR_FEEDBACK",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "WAITING_FOR_FEEDBACK",
+      "target_generation": 0,
+      "probe_elapsed_s": 0.33257443600086845
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 55.28480299835792,
+        "max_slice_ms": 0.0,
+        "operations_total": 0,
+        "reason": "NOT_RUN",
+        "search_failure": "NOT_RUN",
+        "slices": 0,
+        "work_ms": 0.0
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 62.336787,
+      "commanded_path_id": 0,
+      "current_state_report": {
+        "clearance": 5.024280078920292,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 55.427245002647396,
+      "goal_selection": {
+        "checked": 0,
+        "ik_attempts": 0,
+        "reason": "SEARCHING",
+        "rejected": {},
+        "source": "",
+        "valid_graph": 0,
+        "valid_ik": 0,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "ASTAR_SEARCHING",
+      "target_generation": 1,
+      "probe_elapsed_s": 0.5879944890002662
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 14.770350000617327,
+        "max_slice_ms": 0.0,
+        "operations_total": 0,
+        "reason": "MOTION_CONTEXT_CHANGED",
+        "search_failure": "MOTION_CONTEXT_CHANGED",
+        "slices": 0,
+        "work_ms": 0.0
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 17.788227,
+      "commanded_path_id": 0,
+      "current_state_report": {
+        "clearance": 5.024280078920292,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 14.831451000645757,
+      "goal_selection": {
+        "checked": 0,
+        "ik_attempts": 0,
+        "reason": "SEARCHING",
+        "rejected": {},
+        "source": "",
+        "valid_graph": 0,
+        "valid_ik": 0,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "ASTAR_SEARCHING",
+      "target_generation": 1,
+      "probe_elapsed_s": 0.7471749020005518
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.06903300236445,
+        "max_slice_ms": 8.151335998263676,
+        "operations_total": 72,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 8.151335998263676
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 7.063713,
+      "commanded_path_id": 0,
+      "current_state_report": {
+        "clearance": 5.024280078920292,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 2.0296670008974615,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "PATH_READY",
+      "target_generation": 1,
+      "probe_elapsed_s": 0.9350775109996903
+    },
+    {
+      "action": "EXECUTE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.06903300236445,
+        "max_slice_ms": 8.151335998263676,
+        "operations_total": 72,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 8.151335998263676
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 13.716193,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.024280078920292,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 2.5570869984221645,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "COMMAND_SENT",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "TRAJECTORY_SENT",
+      "target_generation": 1,
+      "probe_elapsed_s": 1.137177786000393
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.06903300236445,
+        "max_slice_ms": 8.151335998263676,
+        "operations_total": 72,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 8.151335998263676
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 12.105735,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.0243624702902725,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.4097340024600271,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "OUTSIDE_FEEDBACK_CHORD",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 1,
+      "probe_elapsed_s": 1.3334376919992792
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.06903300236445,
+        "max_slice_ms": 8.151335998263676,
+        "operations_total": 72,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 8.151335998263676
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 10.756981,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.0246715125279975,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.16008300008252263,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "OUTSIDE_FEEDBACK_CHORD",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 1,
+      "probe_elapsed_s": 1.5337473209983727
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.06903300236445,
+        "max_slice_ms": 8.151335998263676,
+        "operations_total": 72,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 8.151335998263676
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 11.318102,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.025219115975939,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.22033400091459043,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "OUTSIDE_FEEDBACK_CHORD",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 1,
+      "probe_elapsed_s": 1.7338447830006771
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.06903300236445,
+        "max_slice_ms": 8.151335998263676,
+        "operations_total": 72,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 8.151335998263676
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 9.658127,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.025934250665578,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.23685199994361028,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "OUTSIDE_FEEDBACK_CHORD",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 1,
+      "probe_elapsed_s": 1.9332851209983346
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.06903300236445,
+        "max_slice_ms": 8.151335998263676,
+        "operations_total": 72,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 8.151335998263676
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 5.834515,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.02615073741773,
+        "reason": "",
+        "robot_geom": "link1_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.18342000112170354,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "OUTSIDE_FEEDBACK_CHORD",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 1,
+      "probe_elapsed_s": 2.1328460429976985
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.06903300236445,
+        "max_slice_ms": 8.151335998263676,
+        "operations_total": 72,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 8.151335998263676
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 1.082421,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.02625451831168,
+        "reason": "",
+        "robot_geom": "link1_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.1547859974380117,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "OUTSIDE_FEEDBACK_CHORD",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 1,
+      "probe_elapsed_s": 2.333225729998958
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.06903300236445,
+        "max_slice_ms": 8.151335998263676,
+        "operations_total": 72,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 8.151335998263676
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 6.549098,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.026543836654811,
+        "reason": "",
+        "robot_geom": "link1_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.18312700194655918,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "OUTSIDE_FEEDBACK_CHORD",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 1,
+      "probe_elapsed_s": 2.5330291669997678
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.06903300236445,
+        "max_slice_ms": 8.151335998263676,
+        "operations_total": 72,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 8.151335998263676
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 12.569216,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.027046676238904,
+        "reason": "",
+        "robot_geom": "link1_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.22366799748851918,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 2,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "OUTSIDE_FEEDBACK_CHORD",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 1,
+      "probe_elapsed_s": 2.7342265529987344
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.06903300236445,
+        "max_slice_ms": 8.151335998263676,
+        "operations_total": 72,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 8.151335998263676
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 9.605921,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.027666784490184,
+        "reason": "",
+        "robot_geom": "link1_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.1986800016311463,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 2,
+      "obstacles_ready": true,
+      "path_failure_id": 0,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "OUTSIDE_FEEDBACK_CHORD",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 5,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 1,
+      "probe_elapsed_s": 2.933429631000763
+    },
+    {
+      "action": "STOP",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.06903300236445,
+        "max_slice_ms": 8.151335998263676,
+        "operations_total": 72,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 8.151335998263676
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 4.87383,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.028511655740199,
+        "reason": "",
+        "robot_geom": "link1_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 1.8949550030811224,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 2,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "PATH_COLLISION",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "OUTSIDE_FEEDBACK_CHORD",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 6,
+      "rrt_admission_reason": "HUMAN_PATH_BLOCKED",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_PATH_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 3.1349143289990025
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 17.467765999754192,
+        "max_slice_ms": 0.0,
+        "operations_total": 0,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 0,
+        "work_ms": 0.0
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 26.251314,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.028720093604257,
+        "reason": "",
+        "robot_geom": "link1_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 17.594438999367412,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 1,
+        "reason": "IK_GOAL_SELECTED",
+        "rejected": {},
+        "source": "IK",
+        "valid_graph": 0,
+        "valid_ik": 1,
+        "window_candidates": 0
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 2,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 6,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "ASTAR_SEARCHING",
+      "target_generation": 2,
+      "probe_elapsed_s": 3.349944687997777
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 8.346233,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.028715882788164,
+        "reason": "",
+        "robot_geom": "link1_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 1.6222210033447482,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 2,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 6,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "PATH_READY",
+      "target_generation": 2,
+      "probe_elapsed_s": 3.534270911997737
+    },
+    {
+      "action": "RELEASE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 4.151929,
+      "commanded_path_id": 1,
+      "current_state_report": {
+        "clearance": 5.028715548340886,
+        "reason": "",
+        "robot_geom": "link1_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.7621249969815835,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 2,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 6,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "WAITING_FOR_RELEASE",
+      "target_generation": 2,
+      "probe_elapsed_s": 3.7332098049992055
+    },
+    {
+      "action": "EXECUTE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 5.162269,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": 5.028715646008177,
+        "reason": "",
+        "robot_geom": "link1_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.9332509980595205,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "COMMAND_SENT",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 6,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "TRAJECTORY_SENT",
+      "target_generation": 2,
+      "probe_elapsed_s": 3.935581727997487
+    },
+    {
+      "action": "STOP",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 5.450848,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.052394822492883686,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.4600430002028588,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "FINAL_WAYPOINT_PENDING",
+      "retreat_reason": "NO_CERTIFIED_RETREAT",
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_TOO_CLOSE",
+      "target_generation": 2,
+      "probe_elapsed_s": 4.133064909998211
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 4.763702,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.056669171198808314,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.42417900112923235,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "ROBOT_STILL_MOVING",
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 4.333184353999968
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 2.977781,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.056623460701234016,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.29727099899901077,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 4.532816388000356
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 2.006561,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.05671350554562264,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.17423600002075545,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 4.732614595999621
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 10.419762,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.0566732080178819,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.2643170009832829,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 4.93350402699798
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 4.917607,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.056662735878999344,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.08596899715485051,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 5.132392773997708
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 1.110871,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.05667629002268509,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.1695120008662343,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 5.332764931998099
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 9.720844,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.05667636367050566,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.19351399896549992,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 5.533024473999831
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 8.488422,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.05667290920275232,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.19405099737923592,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 5.732738612998219
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 1.702355,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.05667387995880702,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.2963500010082498,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 5.9330907500007015
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 13.305126,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.056674406967229446,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.2408740001555998,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 6.133567887998652
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 1.610899,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.056674036261720837,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.15810600234544836,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 6.332509031999507
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 4.663761,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.05667397398358475,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.13897700046072714,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 6.532555596997554
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 9.346754,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.056674080583375676,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.31162400046014227,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 6.733475236000231
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 11.252975,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.05667407688563631,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.2259620014228858,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 6.9339033879987255
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 12.210086,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.056674046723175345,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.21411000125226565,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 7.133656555997732
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 2.64574,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.056674055416380265,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.2362000013818033,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 7.332704992000799
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 4.623755,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.05667406063038398,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.13337700147530995,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 7.532455627999298
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 5.193342,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.05667405728897256,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.23091899856808595,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 7.7331212909994065
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 199.89632199940388,
+        "max_slice_ms": 7.575814001029357,
+        "operations_total": 21,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 1,
+        "work_ms": 7.575814001029357
+      },
+      "capsules": [
+        [
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.37694840538019636
+          ],
+          [
+            0.2913475082385857,
+            -0.4424386237517739,
+            -0.13694840538019637
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 11.681243,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": -0.05667405635334489,
+        "reason": "",
+        "robot_geom": "link5_visual",
+        "status": "NEAR"
+      },
+      "cycle_work_ms": 0.1585569989401847,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "CURRENT_CLEARANCE",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 7,
+      "rrt_admission_reason": "HUMAN_TOO_CLOSE",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "HUMAN_RETREAT_BLOCKED",
+      "target_generation": 2,
+      "probe_elapsed_s": 7.9325878039999225
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 17.08708699879935,
+        "max_slice_ms": 0.0,
+        "operations_total": 0,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 0,
+        "work_ms": 0.0
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 27.253782,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": 5.0290688405535695,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 17.195514003105927,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "GRAPH_GOAL_SELECTED",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 1,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 8,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "ASTAR_SEARCHING",
+      "target_generation": 2,
+      "probe_elapsed_s": 8.149621918000776
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.18673199956538,
+        "max_slice_ms": 14.324571999168256,
+        "operations_total": 19,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 2,
+        "work_ms": 14.532176999637159
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 12.199925,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": 5.029068840552303,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 4.3865460029337555,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "RETAINED_GOAL",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 0,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 8,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "PATH_READY",
+      "target_generation": 2,
+      "probe_elapsed_s": 8.337849573999847
+    },
+    {
+      "action": "RELEASE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.18673199956538,
+        "max_slice_ms": 14.324571999168256,
+        "operations_total": 19,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 2,
+        "work_ms": 14.532176999637159
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 4.119824,
+      "commanded_path_id": 2,
+      "current_state_report": {
+        "clearance": 5.029068840571449,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.6345809997583274,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "RETAINED_GOAL",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 0,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "NO_EXECUTION",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 8,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "WAITING_FOR_RELEASE",
+      "target_generation": 2,
+      "probe_elapsed_s": 8.533008968999638
+    },
+    {
+      "action": "EXECUTE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.18673199956538,
+        "max_slice_ms": 14.324571999168256,
+        "operations_total": 19,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 2,
+        "work_ms": 14.532176999637159
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 8.451474,
+      "commanded_path_id": 3,
+      "current_state_report": {
+        "clearance": 5.029068840568532,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.6585390001419,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "RETAINED_GOAL",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 0,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "COMMAND_SENT",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 8,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "TRAJECTORY_SENT",
+      "target_generation": 2,
+      "probe_elapsed_s": 8.734357736997481
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.18673199956538,
+        "max_slice_ms": 14.324571999168256,
+        "operations_total": 19,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 2,
+        "work_ms": 14.532176999637159
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 4.032896,
+      "commanded_path_id": 3,
+      "current_state_report": {
+        "clearance": 5.028405573477955,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.3285889979451895,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "RETAINED_GOAL",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 0,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "FINAL_WAYPOINT_PENDING",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 8,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 2,
+      "probe_elapsed_s": 8.93310577399825
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.18673199956538,
+        "max_slice_ms": 14.324571999168256,
+        "operations_total": 19,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 2,
+        "work_ms": 14.532176999637159
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 6.778799,
+      "commanded_path_id": 3,
+      "current_state_report": {
+        "clearance": 5.026645752543411,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.11000999802490696,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "RETAINED_GOAL",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 0,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "FINAL_WAYPOINT_PENDING",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 8,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 2,
+      "probe_elapsed_s": 9.132536492998042
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.18673199956538,
+        "max_slice_ms": 14.324571999168256,
+        "operations_total": 19,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 2,
+        "work_ms": 14.532176999637159
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 0.984463,
+      "commanded_path_id": 3,
+      "current_state_report": {
+        "clearance": 5.025162536320162,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.16384799891966395,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "RETAINED_GOAL",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 0,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "FINAL_WAYPOINT_PENDING",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 8,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 2,
+      "probe_elapsed_s": 9.332501752000098
+    },
+    {
+      "action": "NONE",
+      "astar_mode": "incremental",
+      "astar_search": {
+        "algorithm": "astar",
+        "elapsed_ms": 200.18673199956538,
+        "max_slice_ms": 14.324571999168256,
+        "operations_total": 19,
+        "reason": "NONE",
+        "search_failure": "NONE",
+        "slices": 2,
+        "work_ms": 14.532176999637159
+      },
+      "capsules": [
+        [
+          [
+            3.0,
+            3.0,
+            2.88
+          ],
+          [
+            3.0,
+            3.0,
+            3.12
+          ],
+          0.09
+        ]
+      ],
+      "capture_age_start_ms": 7.967384,
+      "commanded_path_id": 3,
+      "current_state_report": {
+        "clearance": 5.023869529762057,
+        "reason": "",
+        "robot_geom": "link2_visual",
+        "status": "FAR"
+      },
+      "cycle_work_ms": 0.18201899729319848,
+      "goal_selection": {
+        "checked": 1,
+        "ik_attempts": 0,
+        "reason": "RETAINED_GOAL",
+        "rejected": {},
+        "source": "GRAPH",
+        "valid_graph": 0,
+        "valid_ik": 0,
+        "window_candidates": 1
+      },
+      "human_reason": "CAPSULES_PRESENT",
+      "human_status": "OBSERVED",
+      "human_timeout_ms": 10000.0,
+      "next_waypoint": 1,
+      "obstacles_ready": true,
+      "path_failure_id": 1,
+      "path_validation": "NO_PATH",
+      "planner_mode": "combined",
+      "planner_source": "GNG_ASTAR",
+      "progress_reason": "FINAL_WAYPOINT_PENDING",
+      "retreat_reason": "HUMAN_OVERLAP",
+      "retreat_search": {
+        "endpoint_checks": 1,
+        "reason": "HUMAN_OVERLAP",
+        "screened_candidates": 0,
+        "steps": 0,
+        "transition_checks": 0
+      },
+      "revision": 8,
+      "rrt_admission_reason": "",
+      "rrt_human_ready": true,
+      "rrt_mode": "fallback",
+      "rrt_result": "NOT_TRIED",
+      "rrt_trigger": "",
+      "stages": [],
+      "status": "EXECUTING",
+      "target_generation": 2,
+      "probe_elapsed_s": 9.532929455999692
+    }
+  ],
+  "final_joint_error_rad": 0.019599562289111416,
+  "elapsed_s": 9.673187813998084,
+  "stop_latency_s": 0.19718654200187302,
+  "execute_commands_while_blocked": 0,
+  "criterion": "STOP after insertion, no EXECUTE while blocked, completion after removal"
+}

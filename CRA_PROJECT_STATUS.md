@@ -3,6 +3,13 @@
 
 Last updated: 2026-11-24
 
+> Source migration update — 12 December 2026: production Planning is wired to
+> the C++ `planning_node`, with Python `planning_debug` for RViz. The source
+> switch has not been built or tested. Read `src/planning/ARCHITECTURE.md`
+> before using older file paths or validation results below. Historical Python
+> runtime adapters are now test-only references.
+
+
 ## 1. Project Information
 
 Project: Cognitive Robotic Arm (CRA)
@@ -164,6 +171,63 @@ the local preview. SET TARGET validates the preview and submits one command.
 Current Target changes only when valid simulation feedback arrives.
 
 ## 5. Recent Development
+
+### 2026-11-26 — Longer RRT session with independently fresh snapshots
+
+- User requested more time after frequent RRT failures. Latest log snapshot
+  (2026-11-25 23:56 run) has 32 searches, 22 continuations and nine worker
+  TIME_BUDGET_EXHAUSTED rejections; validation failures, invalid goals and human
+  input loss also occur and are not solved by a larger time budget.
+- Raised YAML fallback_budget 1.5 -> 5.0 s. Search slices remain 0.5 s,
+  validation budget 0.5 s, human freshness 2 s and margin 5 cm.
+- Removed first-frame expiry from the lifetime of a multi-snapshot session.
+  Every worker search/validation job remains capped by its own snapshot expiry
+  and the original session deadline. New frames cannot extend old certificates
+  or the session deadline. Stale inputs and all Motion/recovery gates still apply.
+- Added controls for continuing past initial snapshot expiry with fresh input,
+  rejecting expired certificates despite newer observations, and preserving the
+  fixed session deadline. This is not a guarantee of route discovery or a fix
+  for GOAL_INVALID/VALIDATION_FAILED.
+- Verified: 93 targeted checks, style/whitespace and planning/cra build passed.
+  Native ROS/C++ Motion/headless MuJoCo completed with changing distant synthetic
+  geometry and STOPped on invalid input. Evidence:
+  src/planning/test/results/rrt_budget_5s_20261126.json. This does not prove
+  that every previously failed live scene now has a discoverable route.
+
+
+### 2026-11-25 — OBB robot-human collision and continuable RRT sessions
+
+- Active human clearance now uses OBB-to-capsule distance exclusively, with
+  complete enclosing boxes for supported robot collision geoms and fail-closed
+  handling for missing/invalid boxes. Existing MuJoCo static contacts, sampled
+  transitions, 5 cm human margin and 2 s freshness policy are preserved. Legacy
+  sphere radius fields are diagnostic only. RViz renders boxes, not spheres.
+- Fallback workers retain one two-tree RRT-Connect session per attempt/generation.
+  SEARCH_PAUSED/SEARCH_CONTINUED preserve topology, RNG and cumulative limits.
+  Fresh-scene root-chain checks precede nearest-node use; blocked subtrees are
+  disabled while siblings can keep growing. No orphan reconnection/reactivation
+  is implemented. Target/start changes and all existing recovery/STOP gates cancel
+  through the coordinator. The original 1.5 s total deadline still bounds sessions.
+- The assembled candidate uses directed edges already checked during root-chain
+  certification/extension, then MUST pass the separate full fresh-scene worker
+  preparation and normal manager execution gates. Full-path certification is not
+  repeatedly attempted inside tiny search slices. Live/playback keep session IDs;
+  gray nodes need verification, red nodes are inactive, blue/magenta are certified
+  on the recorded snapshot. Historical data never authorizes movement.
+- Controlled native ROS/C++ Motion/headless MuJoCo: a static-human 30 ms-slice
+  trial retained session 1 across 3 slices with 2 -> 7 -> 12 active nodes, validated
+  and completed (max joint error 0.0163 rad). The return session also continued;
+  synthetic invalid human input caused STOP with no later EXECUTE/RELEASE observed.
+  Normal-budget changing-distant-human trial completed and stopped on invalidity.
+- Deliberately tiny 30 ms slices with continually changing human geometry exhausted
+  the unchanged total allowance in an earlier control: continuation is bounded
+  and not a liveness guarantee. Lazy revalidation and indivisible native queries
+  can consume small slices. Live Kinect, close-human tree pruning during actual
+  execution, GUI readability and worst-case response latency remain unverified.
+- Verification: 342 targeted regression checks passed, plus the added primitive
+  enclosure control; Python style and whitespace checks passed; planning/cra built.
+- Evidence: src/planning/test/results/obb_rrt_{native,continuation}_20261125.json.
+  Design and limitations: src/planning/test/OBB_RRT_SESSIONS.md.
 
 ### 2026-11-25 — YAML-selectable live / playback RRT process visualization
 

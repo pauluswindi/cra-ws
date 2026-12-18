@@ -236,6 +236,11 @@ private:
                 clear_msg.markers.push_back(delete_marker);
             }
             published_marker_ids_.clear();
+            // Carry invalidity in the same message as the RViz deletions.
+            visualization_msgs::msg::Marker invalid;
+            invalid.ns = "humans_in_zone_invalid";
+            invalid.action = visualization_msgs::msg::Marker::DELETE;
+            clear_msg.markers.push_back(invalid);
             humans_in_zone_pub_->publish(clear_msg);
         }
 

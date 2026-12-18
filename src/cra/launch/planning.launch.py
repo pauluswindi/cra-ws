@@ -11,6 +11,30 @@ from launch_ros.parameter_descriptions import ParameterValue
 import yaml
 
 
+def _merge_dicts(dst, src):
+    for key, val in src.items():
+        if key == "includes":
+            continue
+        if isinstance(dst.get(key), dict) and isinstance(val, dict):
+            _merge_dicts(dst[key], val)
+        else:
+            dst[key] = val
+
+
+def load_config(path: Path) -> dict:
+    with path.open(encoding="utf-8") as file:
+        root = yaml.safe_load(file) or {}
+    merged = {}
+    for inc in root.get("includes", []):
+        inc_path = path.parent / inc
+        if not inc_path.is_file():
+            raise FileNotFoundError(f"Included YAML not found: {inc_path}")
+        with inc_path.open(encoding="utf-8") as f:
+            _merge_dicts(merged, yaml.safe_load(f) or {})
+    _merge_dicts(merged, root)
+    return merged
+
+
 def generate_launch_description():
     cra_share = Path(
         get_package_share_directory("cra")
@@ -22,8 +46,7 @@ def generate_launch_description():
     )
 
     config_path = cra_share / "config/robot.yaml"
-    with config_path.open(encoding="utf-8") as file:
-        config = yaml.safe_load(file)
+    config = load_config(config_path)
     data_dir = Path.home() / "living-lab/cra_ws/src/planning/data"
     workspace_default = str(Path(config.get("workspace", {}).get(
         "path", str(data_dir / "raw_workspace.npz"))).expanduser())
@@ -71,9 +94,20 @@ def generate_launch_description():
                     goal_index,
                     value_type=int,
                 ),
-                "joint_path_speed": 0.25,
                 "feedback_timeout": 1.0,
                 "obstacle_timeout": 1.0,
+            }],
+        ),
+        Node(
+            package="planning",
+            executable="planning_debug",
+            name="planning_debug",
+            output="screen",
+            parameters=[{
+                "workspace_path": workspace_path,
+                "graph_path": graph_path,
+                "model_path": str(model_path),
+                "config_path": str(config_path),
             }],
         ),
     ])
