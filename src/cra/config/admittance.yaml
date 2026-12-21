@@ -1,0 +1,54 @@
+# ==============================================================================
+# KONFIGURASI ADMITTANCE CONTROL (admittance_component)
+#
+# Persamaan (Pers. 3.10-3.13, diskretisasi eksponensial eksak):
+#   tau_adm        = response_gain * tau_ext
+#   active_damping = damping_fixed * adaptive_damping_scale (mode="adaptive")
+#   M_v * acc_adm + B_v * vel_adm = tau_adm
+#   vel_cmd        = clamp(base_vel + vel_adm, -max_vel_rad_s, +max_vel_rad_s)
+#
+# - mode                   : "fixed" (B_v tetap, gain = 1.0) atau "adaptive".
+# - publish_servo_command  : false = dry-run aman (hanya /motion/admittance_state).
+#                            Ubah ke true saat siap menggerakkan servo fisik.
+# - max_dt_sec             : Jeda paket maks sebelum state di-reset ke 0 (s).
+# - damping_smooth_sec     : Konstanta waktu pemulusan transisi B_v (s, >= 0).
+# - max_vel_rad_s          : Batas vel_adm & vel_cmd ke servo (rad/s, > 0).
+# - adaptive_damping_scale : Pengali damping_fixed per status (> 0).
+# - response_gain          : Faktor respons Pers. 3.10 per status (>= 0).
+# - active_joints          : Urutan joint aktif; harus sama dengan servo.yaml.
+# - joints.<nama>          : virtual_mass (Nm*s^2/rad), damping_fixed (Nm*s/rad).
+# ==============================================================================
+
+admittance_component:
+  ros__parameters:
+    mode: "fixed"
+    publish_servo_command: false
+    max_dt_sec: 0.5
+    damping_smooth_sec: 0.05
+    max_vel_rad_s: 0.30
+
+    adaptive_damping_scale:
+      none: 1.2
+      static_contact: 0.8
+      resistive: 1.4
+      assistive: 0.6
+
+    response_gain:
+      none: 0.0
+      static_contact: 1.0
+      resistive: 1.0
+      assistive: 1.0
+
+    active_joints:
+      - joint1
+      # - joint2
+      # - joint3
+      # - joint4
+      # - joint5
+
+    joints:
+      joint1: { virtual_mass: 0.50, damping_fixed: 5.00 }  # PH54
+      joint2: { virtual_mass: 0.30, damping_fixed: 3.50 }  # PH42
+      joint3: { virtual_mass: 0.30, damping_fixed: 3.50 }
+      joint4: { virtual_mass: 0.30, damping_fixed: 3.50 }
+      joint5: { virtual_mass: 0.30, damping_fixed: 3.50 }

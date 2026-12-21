@@ -133,6 +133,54 @@ rclcpp_components_register_nodes(motion_component
   "motion::MotionComponent"
 )
 
+# Standalone feedback filter component
+add_library(feedback_component SHARED
+  src/feedback/signal_filter.cpp
+  src/feedback/torque_estimator.cpp
+  src/feedback/interaction_state_estimator.cpp
+  src/feedback/feedback_component.cpp
+)
+
+target_compile_features(feedback_component PUBLIC cxx_std_20)
+
+target_include_directories(feedback_component PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>
+)
+
+ament_target_dependencies(feedback_component
+  rclcpp
+  rclcpp_components
+  msgs
+)
+
+rclcpp_components_register_nodes(feedback_component
+  "motion::FeedbackComponent"
+)
+
+# Standalone admittance control component
+add_library(admittance_component SHARED
+  src/admittance/admittance_controller.cpp
+  src/admittance/admittance_component.cpp
+)
+
+target_compile_features(admittance_component PUBLIC cxx_std_20)
+
+target_include_directories(admittance_component PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>
+)
+
+ament_target_dependencies(admittance_component
+  rclcpp
+  rclcpp_components
+  msgs
+)
+
+rclcpp_components_register_nodes(admittance_component
+  "motion::AdmittanceComponent"
+)
+
 # Kinematics test
 add_executable(test_robot_kinematics
   test/test_kinematics.cpp
@@ -155,6 +203,8 @@ target_link_libraries(test_jacobian PRIVATE
 install(
   TARGETS
     motion_component
+    feedback_component
+    admittance_component
     robot_kinematics
   EXPORT export_${PROJECT_NAME}
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
