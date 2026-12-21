@@ -358,3 +358,19 @@ Whenever writing, modifying, or rewriting code:
 - **Stay strictly on point (no over-engineering):** Only implement what is requested and technically required. Do not add speculative features, unnecessary abstraction layers, extra wrappers, or configuration knobs beyond the task scope.
 - **Optimize for maintenance and debugging:** Use straightforward control flow, clear naming, small focused functions, and actionable diagnostic/error messages so future debugging is fast and predictable.
 - **Respect CRA safety boundaries:** Simplicity never means bypassing collision checks, freshness checks, or Motion safety handshakes.
+
+## 17. Workspace Overview, Build/Test, Anti-Slop & Skills
+
+- **Packages (`src/`):** `actuator/servo` (C++ Dynamixel driver), `cra` (active YAML configs & ROS 2 launch), `motion` (C++ `MotionComponent`, controllers, kinematics), `msgs` (custom `.msg`/`.srv`), `perception/vision` (C++ skeleton & 8-capsule reconstruction), `planning` (C++ `planning_node` + Python offline GNG & RViz debug), `simulation` (Python MuJoCo & Target GUI), `azure_kinect_ros_driver`.
+- **Build & Test (inside `cra-humble` container):**
+  - Build: `colcon build --symlink-install --packages-select <pkg> --cmake-args -DCMAKE_BUILD_TYPE=Release`
+  - Test & lint: `colcon test --packages-select <pkg>`, `pytest src/planning/test/native src/simulation/test`, `flake8` / `pep257`, `clang-format` (`src/planning/.clang-format`)
+- **Anti-Slop & Workflows:** Follow `.agent/rules/anti-slop.md`. Run `.agent/workflows/deslop.md` (`/deslop`) before committing.
+- **Skills (`.agent/skills/`):** `systematic-debugging`, `verification-before-completion`, `requesting-code-review`.
+
+## Standar Penjelasan Konsep, Rumus, Algoritma & Kode
+
+- **Konsep & Intuisi:** Mulai dengan intuisi fisik konkret (1–2 kalimat) sebelum rumus; jelaskan arti fisik, satuan SI, dan efek naik/turun tiap parameter di hardware.
+- **Akurasi Rumus:** Cocokkan dengan naskah/referensi di `buku ta/` jika terkait TA (pisahkan mana dari proposal dan mana penyempurnaan kode), cek dimensi satuan SI, serta uji tanda (±) dengan minimal 2 contoh angka konkret.
+- **Algoritma:** Urai alur per siklus (`Input -> State -> Proses -> Output`) beserta *edge case* (`dt <= 0`, sampel awal, pembagian nol, *clamping*/*anti-windup*).
+- **Kode:** Petakan langsung rumus ke fungsi/variabel/file (*Formula-to-Code Mapping*) dan fokus pada alur data antar-modul & parameter YAML, bukan membaca sintaks baris per baris.
