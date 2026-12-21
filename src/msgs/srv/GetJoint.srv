@@ -4,6 +4,6 @@ uint8 id
 # Response
 bool success
 string message
-float64 position
-float64 velocity
-float64 current
+float64 position  # rad
+float64 velocity  # rad/s
+float64 current   # A

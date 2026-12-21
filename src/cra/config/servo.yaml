@@ -1,0 +1,79 @@
+# ==============================================================================
+# KONFIGURASI SERVO DYNAMIXEL (servo_component)
+# - bus.port            : Port serial U2D2 (misal "/dev/ttyUSB1").
+# - bus.baudrate        : Kecepatan komunikasi serial dalam bps (4000000 = 4 Mbps).
+# - bus.protocol_version: Versi protokol Dynamixel (2.0).
+# - bus.feedback_rate_hz: Frekuensi publish /servo/joint_feedback dalam Hz.
+# - active_joints       : Daftar joint aktif berurutan. Aktifkan 1 item dulu untuk
+#                         uji 1 servo, lalu buka komentar joint2..joint5 untuk full arm.
+# - joints.<nama>       :
+#   * id                : ID motor Dynamixel unik (0..252).
+#   * model             : Seri motor: 54 (H54-200/100-S500-R) atau 42 (H42-20-S300-R).
+#   * operating_mode    : 0=Current, 1=Velocity, 3=Position, 4=Extended Position.
+#   * direction         : Arah putar joint (+1 atau -1).
+#   * zero_offset_rad   : Offset titik nol mekanik terhadap sudut joint (rad).
+#   * min/max_position_rad: Soft limit sudut joint dalam radian (min < max).
+#   * max_velocity_rad_s: Batas kecepatan perintah maksimum dalam rad/s (> 0).
+# ==============================================================================
+
+servo_component:
+  ros__parameters:
+    bus:
+      port: "/dev/ttyUSB0"
+      baudrate: 4000000
+      protocol_version: 2.0
+      feedback_rate_hz: 50.0
+
+    active_joints:
+      - joint1
+      # - joint2
+      # - joint3
+      # - joint4
+      # - joint5
+
+    joints:
+      joint1:
+        id: 0
+        model: 54
+        operating_mode: 1
+        direction: 1
+        zero_offset_rad: 0.0
+        min_position_rad: -1.57
+        max_position_rad: 1.57
+        max_velocity_rad_s: 0.30
+      joint2:
+        id: 1
+        model: 42
+        operating_mode: 1
+        direction: 1
+        zero_offset_rad: 0.0
+        min_position_rad: -1.57
+        max_position_rad: 1.57
+        max_velocity_rad_s: 0.30
+      joint3:
+        id: 2
+        model: 42
+        operating_mode: 1
+        direction: 1
+        zero_offset_rad: 0.0
+        min_position_rad: -1.57
+        max_position_rad: 1.57
+        max_velocity_rad_s: 0.30
+      joint4:
+        id: 3
+        model: 42
+        operating_mode: 1
+        direction: 1
+        zero_offset_rad: 0.0
+        min_position_rad: -1.57
+        max_position_rad: 1.57
+        max_velocity_rad_s: 0.30
+      joint5:
+        id: 4
+        model: 42
+        operating_mode: 1
+        direction: 1
+        zero_offset_rad: 0.0
+        min_position_rad: -1.57
+        max_position_rad: 1.57
+        max_velocity_rad_s: 0.30

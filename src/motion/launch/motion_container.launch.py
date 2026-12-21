@@ -1,8 +1,9 @@
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import ComposableNodeContainer
 from launch_ros.descriptions import ComposableNode
+from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     
@@ -27,11 +28,17 @@ def generate_launch_description():
         composable_node_descriptions=[
 
             ComposableNode(
-                package='servo',                                   
-                plugin='servo_driver::ServoComponent',            
-                name='servo',                                        
-                parameters=[],                                      
-                extra_arguments=[{'use_intra_process_comms': False}] 
+                package='servo',
+                plugin='servo_driver::ServoComponent',
+                name='servo_component',
+                parameters=[
+                    PathJoinSubstitution([
+                        FindPackageShare('cra'),
+                        'config',
+                        'servo.yaml',
+                    ])
+                ],
+                extra_arguments=[{'use_intra_process_comms': False}]
             ),
             
             ComposableNode(

@@ -18,27 +18,27 @@ public:
 
     void PosRobotInit();
 
-    void SetAcceleration(double acceleration_rpm_per_sec);
+    void SetAcceleration(double acceleration_rad_s2);
 
     double GetAcceleration() const;
 
 private:
     void RampVelocity(
-        double start_rpm,
-        double target_rpm);
+        double start_rad_s,
+        double target_rad_s);
 
     void HoldVelocity(
-        double rpm,
+        double rad_s,
         std::chrono::seconds duration);
 
-    void SetVelocity(double rpm);
+    void SetVelocity(double rad_s);
 
     void StopVelocity();
 
     ServoModule* servo_module_;
     DataModule* data_module_;
 
-    double acceleration_rpm_per_sec_{1.0};
+    double acceleration_rad_s2_{0.10};
 
     static constexpr int kServoCount = servo::kServoCount;
     static constexpr auto kCommandPeriod =

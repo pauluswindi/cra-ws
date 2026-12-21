@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <set>
 #include <thread>
 
 namespace servo_driver
@@ -72,12 +73,16 @@ void ServoComponent::InitTimerCallback()
 
     RCLCPP_INFO(get_logger(), "Starting DYNAMIXEL initialization");
 
-    const bool success = InitializeDynamixel();
+    const bool params_ok = LoadParameters();
+    const bool success = params_ok && InitializeDynamixel();
 
-    InitializePublishersSubscribers();
+    if (params_ok)
+    {
+        InitializePublishersSubscribers();
+    }
 
     hardware_ready_.store(success, std::memory_order_release);
-    initialized_.store(true, std::memory_order_release);
+    initialized_.store(params_ok, std::memory_order_release);
 
     if (success)
     {
@@ -93,20 +98,123 @@ void ServoComponent::InitTimerCallback()
     }
 }
 
+bool ServoComponent::LoadParameters()
+{
+    port_name_ = declare_parameter<std::string>("bus.port", "/dev/ttyUSB1");
+    baudrate_ = declare_parameter<int>("bus.baudrate", 4000000);
+    protocol_version_ = static_cast<float>(
+        declare_parameter<double>("bus.protocol_version", 2.0));
+    feedback_rate_hz_ = declare_parameter<double>("bus.feedback_rate_hz", 50.0);
+
+    if (port_name_.empty() || baudrate_ <= 0 ||
+        !std::isfinite(protocol_version_) || protocol_version_ <= 0.0f ||
+        !std::isfinite(feedback_rate_hz_) || feedback_rate_hz_ <= 0.0)
+    {
+        RCLCPP_ERROR(get_logger(), "Invalid bus parameters");
+        return false;
+    }
+
+    const auto active = declare_parameter<std::vector<std::string>>(
+        "active_joints", std::vector<std::string>{});
+    if (active.empty())
+    {
+        RCLCPP_ERROR(get_logger(), "active_joints must not be empty");
+        return false;
+    }
+
+    joints_.clear();
+    std::set<int> used_ids;
+    std::set<std::string> used_names;
+
+    for (const auto & name : active)
+    {
+        if (name.empty() || !used_names.insert(name).second)
+        {
+            RCLCPP_ERROR(get_logger(), "Invalid or duplicate joint name: '%s'", name.c_str());
+            return false;
+        }
+
+        const std::string p = "joints." + name + ".";
+        const int id = declare_parameter<int>(p + "id", -1);
+        const int model = declare_parameter<int>(p + "model", 0);
+        const int mode = declare_parameter<int>(p + "operating_mode", VELOCITY_MODE);
+        const int direction = declare_parameter<int>(p + "direction", 1);
+        const double zero_offset = declare_parameter<double>(p + "zero_offset_rad", 0.0);
+        const double min_pos = declare_parameter<double>(p + "min_position_rad", -1.57);
+        const double max_pos = declare_parameter<double>(p + "max_position_rad", 1.57);
+        const double max_vel = declare_parameter<double>(p + "max_velocity_rad_s", 0.30);
+
+        if (id < 0 || id > 252 || !used_ids.insert(id).second)
+        {
+            RCLCPP_ERROR(get_logger(), "Joint '%s': invalid or duplicate id %d", name.c_str(), id);
+            return false;
+        }
+        if (model != 42 && model != 54)
+        {
+            RCLCPP_ERROR(get_logger(), "Joint '%s': model must be 42 or 54 (got %d)", name.c_str(), model);
+            return false;
+        }
+        if (mode != CURRENT_MODE && mode != VELOCITY_MODE &&
+            mode != POSITION_MODE && mode != EXTENDED_POSITION_MODE)
+        {
+            RCLCPP_ERROR(get_logger(), "Joint '%s': invalid operating_mode %d", name.c_str(), mode);
+            return false;
+        }
+        if (direction != 1 && direction != -1)
+        {
+            RCLCPP_ERROR(get_logger(), "Joint '%s': direction must be +1 or -1", name.c_str());
+            return false;
+        }
+        if (!std::isfinite(zero_offset) || !std::isfinite(min_pos) ||
+            !std::isfinite(max_pos) || min_pos >= max_pos ||
+            !std::isfinite(max_vel) || max_vel <= 0.0)
+        {
+            RCLCPP_ERROR(get_logger(), "Joint '%s': invalid limits or velocity", name.c_str());
+            return false;
+        }
+
+        joints_.push_back({
+            name,
+            static_cast<uint8_t>(id),
+            model,
+            static_cast<uint8_t>(mode),
+            direction,
+            zero_offset,
+            min_pos,
+            max_pos,
+            max_vel
+        });
+    }
+
+    const size_t n = joints_.size();
+    joint_modes_.assign(n, VELOCITY_MODE);
+    for (size_t i = 0; i < n; ++i)
+    {
+        joint_modes_[i] = joints_[i].operating_mode;
+    }
+    joint_positions_.assign(n, 0);
+    joint_velocities_.assign(n, 0);
+    joint_currents_.assign(n, 0);
+    joint_temperatures_.assign(n, 0);
+
+    RCLCPP_INFO(get_logger(), "Loaded %zu active joint(s) from parameters", n);
+    return true;
+}
+
 bool ServoComponent::InitializeDynamixel()
 {
     std::lock_guard<std::mutex> lock(port_mutex_);
 
-    portHandler_ = dynamixel::PortHandler::getPortHandler(DXL_PORT_NAME);
+    portHandler_ = dynamixel::PortHandler::getPortHandler(port_name_.c_str());
     packetHandler_ =
-        dynamixel::PacketHandler::getPacketHandler(DXL_PROTOCOL_VERSION);
+        dynamixel::PacketHandler::getPacketHandler(protocol_version_);
 
     while (rclcpp::ok() && !portHandler_->openPort())
     {
         RCLCPP_ERROR(
             get_logger(),
             "Failed to open %s, retrying",
-            DXL_PORT_NAME);
+            port_name_.c_str());
         rclcpp::sleep_for(std::chrono::seconds(1));
     }
 
@@ -116,12 +224,12 @@ bool ServoComponent::InitializeDynamixel()
     }
 
     while (rclcpp::ok() &&
-           !portHandler_->setBaudRate(DXL_BAUDRATE))
+           !portHandler_->setBaudRate(baudrate_))
     {
         RCLCPP_ERROR(
             get_logger(),
             "Failed to set baudrate %d, retrying",
-            DXL_BAUDRATE);
+            baudrate_);
         rclcpp::sleep_for(std::chrono::seconds(1));
     }
 
@@ -133,27 +241,29 @@ bool ServoComponent::InitializeDynamixel()
     RCLCPP_INFO(
         get_logger(),
         "Port=%s baudrate=%d protocol=%.1f",
-        DXL_PORT_NAME,
-        DXL_BAUDRATE,
-        DXL_PROTOCOL_VERSION);
+        port_name_.c_str(),
+        baudrate_,
+        protocol_version_);
 
     InitializeGroupSync();
 
-    std::array<bool, DXL_ID_COUNT> configured{};
+    const size_t count = joints_.size();
+    std::vector<bool> configured(count, false);
 
-    for (int i = 0; i < DXL_ID_COUNT; ++i)
+    for (size_t i = 0; i < count; ++i)
     {
-        const uint8_t id = dxl_ids_[i];
-        const char * model =
-            motor_types_[i] == MotorType::PH42
-                ? "PH42-020-S300-R"
-                : "PH54-100-S500-R";
+        const uint8_t id = joints_[i].id;
+        const uint8_t target_mode = joints_[i].operating_mode;
+        const char * model_str =
+            joints_[i].model == 42 ? "PH42-020-S300-R" : "PH54-100-S500-R";
 
         RCLCPP_INFO(
             get_logger(),
-            "Configuring ID %d (%s)",
+            "Configuring %s ID %d (series %s, mode=%u)",
+            joints_[i].name.c_str(),
             id,
-            model);
+            model_str,
+            target_mode);
 
         uint8_t hardware_error = 0;
 
@@ -238,16 +348,17 @@ bool ServoComponent::InitializeDynamixel()
                 portHandler_,
                 id,
                 ADDR_OPERATING_MODE,
-                VELOCITY_MODE,
+                target_mode,
                 &dxl_error);
 
             if (result != COMM_SUCCESS || dxl_error != 0)
             {
                 RCLCPP_ERROR(
                     get_logger(),
-                    "ID %d: Operating Mode=1 failed, result=%d (%s), "
+                    "ID %d: Operating Mode=%u failed, result=%d (%s), "
                     "dxl_error=%u (%s)",
                     id,
+                    target_mode,
                     result,
                     packetHandler_->getTxRxResult(result),
                     dxl_error,
@@ -303,8 +414,9 @@ bool ServoComponent::InitializeDynamixel()
 
             RCLCPP_INFO(
                 get_logger(),
-                "ID %d configured in Velocity Mode",
-                id);
+                "ID %d configured in mode %u",
+                id,
+                target_mode);
             break;
         }
 
@@ -321,7 +433,7 @@ bool ServoComponent::InitializeDynamixel()
 
     bool all_success = true;
 
-    for (int i = 0; i < DXL_ID_COUNT; ++i)
+    for (size_t i = 0; i < count; ++i)
     {
         if (!configured[i])
         {
@@ -329,26 +441,26 @@ bool ServoComponent::InitializeDynamixel()
             continue;
         }
 
-        if (!ConfigureBusWatchdog(dxl_ids_[i], BUS_WATCHDOG_TICKS))
+        if (!ConfigureBusWatchdog(joints_[i].id, BUS_WATCHDOG_TICKS))
         {
             all_success = false;
             RCLCPP_ERROR(
                 get_logger(),
                 "ID %d: failed to enable Bus Watchdog",
-                dxl_ids_[i]);
+                joints_[i].id);
         }
     }
 
     if (!all_success)
     {
-        for (int i = 0; i < DXL_ID_COUNT; ++i)
+        for (size_t i = 0; i < count; ++i)
         {
             if (configured[i])
             {
-                ConfigureBusWatchdog(dxl_ids_[i], 0);
+                ConfigureBusWatchdog(joints_[i].id, 0);
                 packetHandler_->write1ByteTxRx(
                     portHandler_,
-                    dxl_ids_[i],
+                    joints_[i].id,
                     ADDR_TORQUE_ENABLE,
                     0,
                     nullptr);
@@ -357,10 +469,6 @@ bool ServoComponent::InitializeDynamixel()
 
         return false;
     }
-
-    current_operating_mode_.store(
-        VELOCITY_MODE,
-        std::memory_order_release);
 
     velocity_watchdog_stopped_.store(
         false,
@@ -473,8 +581,11 @@ void ServoComponent::InitializePublishersSubscribers()
             service_qos,
             service_cb_group_);
 
+    const int feedback_period_ms =
+        std::max(1, static_cast<int>(std::lround(1000.0 / feedback_rate_hz_)));
+
     feedback_timer_ = create_wall_timer(
-        std::chrono::milliseconds(FEEDBACK_PERIOD_MS),
+        std::chrono::milliseconds(feedback_period_ms),
         std::bind(&ServoComponent::FeedbackTimerCallback, this));
 
     temperature_timer_ = create_wall_timer(
@@ -746,7 +857,15 @@ bool ServoComponent::SwitchOperatingMode(
         return false;
     }
 
-    if (mode != VELOCITY_MODE && mode != POSITION_MODE)
+    const int index = FindJointIndexById(id);
+    if (index < 0)
+    {
+        RCLCPP_ERROR(get_logger(), "Unknown servo ID: %u", id);
+        return false;
+    }
+
+    if (mode != CURRENT_MODE && mode != VELOCITY_MODE &&
+        mode != POSITION_MODE && mode != EXTENDED_POSITION_MODE)
     {
         RCLCPP_ERROR(
             get_logger(),
@@ -840,9 +959,10 @@ bool ServoComponent::SwitchOperatingMode(
         return false;
     }
 
-    current_operating_mode_.store(
-        mode,
-        std::memory_order_release);
+    {
+        std::lock_guard<std::mutex> state_lock(state_mutex_);
+        joint_modes_[index] = mode;
+    }
 
     if (mode == VELOCITY_MODE)
     {
@@ -867,42 +987,58 @@ bool ServoComponent::SwitchOperatingMode(
 void ServoComponent::SetPositionCallback(
     const msgs::msg::SetPosition::SharedPtr msg)
 {
-    if (!hardware_ready_.load(std::memory_order_acquire) ||
-        current_operating_mode_.load(std::memory_order_acquire) !=
-            POSITION_MODE)
+    if (!hardware_ready_.load(std::memory_order_acquire))
     {
         RCLCPP_WARN(
             get_logger(),
-            "Position command ignored: hardware is not ready or "
-            "node is not in Position Mode");
+            "Position command ignored: hardware is not ready");
         return;
     }
 
-    if (static_cast<int>(msg->positions.size()) != DXL_ID_COUNT)
+    if (msg->positions.size() != joints_.size())
     {
         RCLCPP_ERROR(
             get_logger(),
-            "Position array size mismatch");
+            "Position array size mismatch: expected %zu, got %zu",
+            joints_.size(),
+            msg->positions.size());
         return;
     }
 
-    std::array<int32_t, DXL_ID_COUNT> pulses{};
-
-    for (int i = 0; i < DXL_ID_COUNT; ++i)
     {
-        if (!IsValidPosition(msg->positions[i], i))
+        std::lock_guard<std::mutex> state_lock(state_mutex_);
+        for (size_t i = 0; i < joints_.size(); ++i)
+        {
+            if (joint_modes_[i] != POSITION_MODE &&
+                joint_modes_[i] != EXTENDED_POSITION_MODE)
+            {
+                RCLCPP_WARN(
+                    get_logger(),
+                    "Position command ignored: %s is not in Position Mode",
+                    joints_[i].name.c_str());
+                return;
+            }
+        }
+    }
+
+    std::vector<int32_t> pulses(joints_.size(), 0);
+
+    for (size_t i = 0; i < joints_.size(); ++i)
+    {
+        const int idx = static_cast<int>(i);
+        if (!IsValidPosition(msg->positions[i], idx))
         {
             RCLCPP_ERROR(
                 get_logger(),
-                "Joint %d position %.3f deg is outside %.1f..%.1f deg",
-                i,
+                "%s position %.3f rad is outside %.3f..%.3f rad",
+                joints_[i].name.c_str(),
                 msg->positions[i],
-                POSITION_MIN_DEG,
-                POSITION_MAX_DEG);
+                joints_[i].min_position_rad,
+                joints_[i].max_position_rad);
             return;
         }
 
-        pulses[i] = DegToPulse(msg->positions[i], i);
+        pulses[i] = RadToPulse(msg->positions[i], idx);
     }
 
     if (!WriteJointPositions(pulses))
@@ -916,40 +1052,56 @@ void ServoComponent::SetPositionCallback(
 void ServoComponent::SetVelocityCallback(
     const msgs::msg::SetVelocity::SharedPtr msg)
 {
-    if (!hardware_ready_.load(std::memory_order_acquire) ||
-        current_operating_mode_.load(std::memory_order_acquire) !=
-            VELOCITY_MODE)
+    if (!hardware_ready_.load(std::memory_order_acquire))
     {
         RCLCPP_WARN(
             get_logger(),
-            "Velocity command ignored: hardware is not ready or "
-            "node is not in Velocity Mode");
+            "Velocity command ignored: hardware is not ready");
         return;
     }
 
-    if (static_cast<int>(msg->velocities.size()) != DXL_ID_COUNT)
+    if (msg->velocities.size() != joints_.size())
     {
         RCLCPP_ERROR(
             get_logger(),
-            "Velocity array size mismatch");
+            "Velocity array size mismatch: expected %zu, got %zu",
+            joints_.size(),
+            msg->velocities.size());
         return;
     }
 
-    std::array<int32_t, DXL_ID_COUNT> raw_velocities{};
+    {
+        std::lock_guard<std::mutex> state_lock(state_mutex_);
+        for (size_t i = 0; i < joints_.size(); ++i)
+        {
+            if (joint_modes_[i] != VELOCITY_MODE)
+            {
+                RCLCPP_WARN(
+                    get_logger(),
+                    "Velocity command ignored: %s is not in Velocity Mode",
+                    joints_[i].name.c_str());
+                return;
+            }
+        }
+    }
 
-    for (int i = 0; i < DXL_ID_COUNT; ++i)
+    std::vector<int32_t> raw_velocities(joints_.size(), 0);
+
+    for (size_t i = 0; i < joints_.size(); ++i)
     {
         if (!std::isfinite(msg->velocities[i]))
         {
             RCLCPP_ERROR(
                 get_logger(),
-                "Joint %d velocity is not finite",
-                i);
+                "%s velocity is not finite",
+                joints_[i].name.c_str());
             return;
         }
 
+        const double max_vel = joints_[i].max_velocity_rad_s;
+        const double clamped_vel = std::clamp(msg->velocities[i], -max_vel, max_vel);
         raw_velocities[i] =
-            RpmToVelocityUnit(msg->velocities[i], i);
+            RadSToVelocityUnit(clamped_vel, static_cast<int>(i));
     }
 
     if (!WriteJointVelocities(raw_velocities))
@@ -973,44 +1125,30 @@ void ServoComponent::GetJointStateCallback(
     const std::shared_ptr<msgs::srv::GetJoint::Request> request,
     const std::shared_ptr<msgs::srv::GetJoint::Response> response)
 {
-    if (!IsValidServoId(request->id))
-    {
-        response->success = false;
-        response->message = "Invalid servo ID";
-        return;
-    }
-
-    auto it = std::find(
-        dxl_ids_.begin(),
-        dxl_ids_.end(),
-        static_cast<uint8_t>(request->id));
-
-    if (it == dxl_ids_.end())
+    const int index = FindJointIndexById(request->id);
+    if (index < 0)
     {
         response->success = false;
         response->message = "Servo ID not configured";
         return;
     }
 
-    const int index =
-        static_cast<int>(std::distance(dxl_ids_.begin(), it));
-
     std::lock_guard<std::mutex> lock(state_mutex_);
 
     response->success = true;
     response->message = "Success";
-    response->position = PulseToDeg(joint_positions_[index], index);
+    response->position = PulseToRad(joint_positions_[index], index);
     response->velocity =
-        VelocityUnitToRpm(joint_velocities_[index], index);
+        VelocityUnitToRadS(joint_velocities_[index], index);
     response->current =
-        static_cast<double>(joint_currents_[index]);
+        RawCurrentToAmpere(joint_currents_[index], index);
 }
 
 void ServoComponent::SetTorqueCallback(
     const std::shared_ptr<msgs::srv::SetTorque::Request> request,
     const std::shared_ptr<msgs::srv::SetTorque::Response> response)
 {
-    if (!IsValidServoId(request->id))
+    if (FindJointIndexById(request->id) < 0)
     {
         response->success = false;
         return;
@@ -1026,7 +1164,7 @@ void ServoComponent::SetOperatingModeCallback(
     const std::shared_ptr<msgs::srv::SetOperatingMode::Request> request,
     const std::shared_ptr<msgs::srv::SetOperatingMode::Response> response)
 {
-    if (!IsValidServoId(request->id))
+    if (FindJointIndexById(request->id) < 0)
     {
         response->success = false;
         return;
@@ -1039,11 +1177,11 @@ void ServoComponent::SetOperatingModeCallback(
 }
 
 bool ServoComponent::WriteJointPositions(
-    const std::array<int32_t, DXL_ID_COUNT> & pulses)
+    const std::vector<int32_t> & pulses)
 {
     std::lock_guard<std::mutex> lock(port_mutex_);
 
-    if (groupSyncWritePosition_ == nullptr)
+    if (groupSyncWritePosition_ == nullptr || pulses.size() != joints_.size())
     {
         return false;
     }
@@ -1052,7 +1190,7 @@ bool ServoComponent::WriteJointPositions(
 
     bool all_added = true;
 
-    for (int i = 0; i < DXL_ID_COUNT; ++i)
+    for (size_t i = 0; i < joints_.size(); ++i)
     {
         const int32_t target = pulses[i];
 
@@ -1064,14 +1202,14 @@ bool ServoComponent::WriteJointPositions(
         };
 
         if (!groupSyncWritePosition_->addParam(
-                dxl_ids_[i],
+                joints_[i].id,
                 param))
         {
             all_added = false;
             RCLCPP_ERROR(
                 get_logger(),
                 "Failed to add position for ID %d",
-                dxl_ids_[i]);
+                joints_[i].id);
         }
     }
 
@@ -1098,11 +1236,11 @@ bool ServoComponent::WriteJointPositions(
 }
 
 bool ServoComponent::WriteJointVelocities(
-    const std::array<int32_t, DXL_ID_COUNT> & velocities)
+    const std::vector<int32_t> & velocities)
 {
     std::lock_guard<std::mutex> lock(port_mutex_);
 
-    if (groupSyncWriteVelocity_ == nullptr)
+    if (groupSyncWriteVelocity_ == nullptr || velocities.size() != joints_.size())
     {
         return false;
     }
@@ -1111,7 +1249,7 @@ bool ServoComponent::WriteJointVelocities(
 
     bool all_added = true;
 
-    for (int i = 0; i < DXL_ID_COUNT; ++i)
+    for (size_t i = 0; i < joints_.size(); ++i)
     {
         const int32_t target = velocities[i];
 
@@ -1123,14 +1261,14 @@ bool ServoComponent::WriteJointVelocities(
         };
 
         if (!groupSyncWriteVelocity_->addParam(
-                dxl_ids_[i],
+                joints_[i].id,
                 param))
         {
             all_added = false;
             RCLCPP_ERROR(
                 get_logger(),
                 "Failed to add velocity for ID %d",
-                dxl_ids_[i]);
+                joints_[i].id);
         }
     }
 
@@ -1167,14 +1305,14 @@ bool ServoComponent::ReadJointFeedback()
 
     groupSyncReadFeedback_->clearParam();
 
-    for (const uint8_t id : dxl_ids_)
+    for (const auto & joint : joints_)
     {
-        if (!groupSyncReadFeedback_->addParam(id))
+        if (!groupSyncReadFeedback_->addParam(joint.id))
         {
             RCLCPP_ERROR(
                 get_logger(),
                 "Failed to add feedback read for ID %d",
-                id);
+                joint.id);
             groupSyncReadFeedback_->clearParam();
             return false;
         }
@@ -1197,9 +1335,9 @@ bool ServoComponent::ReadJointFeedback()
 
     std::lock_guard<std::mutex> state_lock(state_mutex_);
 
-    for (int i = 0; i < DXL_ID_COUNT; ++i)
+    for (size_t i = 0; i < joints_.size(); ++i)
     {
-        const uint8_t id = dxl_ids_[i];
+        const uint8_t id = joints_[i].id;
 
         if (!groupSyncReadFeedback_->isAvailable(
                 id,
@@ -1252,14 +1390,14 @@ bool ServoComponent::ReadJointTemperatures()
 
     groupSyncReadTemperature_->clearParam();
 
-    for (const uint8_t id : dxl_ids_)
+    for (const auto & joint : joints_)
     {
-        if (!groupSyncReadTemperature_->addParam(id))
+        if (!groupSyncReadTemperature_->addParam(joint.id))
         {
             RCLCPP_ERROR(
                 get_logger(),
                 "Failed to add temperature read for ID %d",
-                id);
+                joint.id);
             groupSyncReadTemperature_->clearParam();
             return false;
         }
@@ -1282,9 +1420,9 @@ bool ServoComponent::ReadJointTemperatures()
 
     std::lock_guard<std::mutex> state_lock(state_mutex_);
 
-    for (int i = 0; i < DXL_ID_COUNT; ++i)
+    for (size_t i = 0; i < joints_.size(); ++i)
     {
-        const uint8_t id = dxl_ids_[i];
+        const uint8_t id = joints_[i].id;
 
         if (!groupSyncReadTemperature_->isAvailable(
                 id,
@@ -1326,16 +1464,27 @@ void ServoComponent::FeedbackTimerCallback()
 
     ReadJointFeedback();
 
-    if (hardware_ready_.load(std::memory_order_acquire) &&
-        current_operating_mode_.load(std::memory_order_acquire) ==
-            VELOCITY_MODE)
+    if (hardware_ready_.load(std::memory_order_acquire))
     {
+        std::vector<uint8_t> vel_ids;
+        {
+            std::lock_guard<std::mutex> lock(state_mutex_);
+            for (size_t i = 0; i < joints_.size(); ++i)
+            {
+                if (joint_modes_[i] == VELOCITY_MODE)
+                {
+                    vel_ids.push_back(joints_[i].id);
+                }
+            }
+        }
+
         const int64_t now_ns = this->now().nanoseconds();
         const int64_t last_ns =
             last_velocity_command_ns_.load(
                 std::memory_order_acquire);
 
         const bool timed_out =
+            !vel_ids.empty() &&
             (now_ns - last_ns) >
             static_cast<int64_t>(VELOCITY_COMMAND_TIMEOUT_MS) * 1000000LL;
 
@@ -1344,13 +1493,22 @@ void ServoComponent::FeedbackTimerCallback()
                 true,
                 std::memory_order_acq_rel))
         {
-            std::array<int32_t, DXL_ID_COUNT> zero_velocities{};
-
             RCLCPP_WARN(
                 get_logger(),
                 "Velocity command timeout; stopping joints");
 
-            WriteJointVelocities(zero_velocities);
+            std::lock_guard<std::mutex> port_lock(port_mutex_);
+            if (groupSyncWriteVelocity_ != nullptr)
+            {
+                groupSyncWriteVelocity_->clearParam();
+                uint8_t zero[4] = {0, 0, 0, 0};
+                for (const uint8_t id : vel_ids)
+                {
+                    groupSyncWriteVelocity_->addParam(id, zero);
+                }
+                groupSyncWriteVelocity_->txPacket();
+                groupSyncWriteVelocity_->clearParam();
+            }
         }
     }
 
@@ -1360,21 +1518,21 @@ void ServoComponent::FeedbackTimerCallback()
     {
         std::lock_guard<std::mutex> lock(state_mutex_);
 
-        for (int i = 0; i < DXL_ID_COUNT; ++i)
+        for (size_t i = 0; i < joints_.size(); ++i)
         {
-            msg.name.push_back(
-                "joint_" + std::to_string(dxl_ids_[i]));
+            const int idx = static_cast<int>(i);
+            msg.name.push_back(joints_[i].name);
 
             msg.position.push_back(
-                PulseToDeg(joint_positions_[i], i));
+                PulseToRad(joint_positions_[i], idx));
 
             msg.velocity.push_back(
-                VelocityUnitToRpm(
+                VelocityUnitToRadS(
                     joint_velocities_[i],
-                    i));
+                    idx));
 
             msg.current.push_back(
-                static_cast<double>(joint_currents_[i]));
+                RawCurrentToAmpere(joint_currents_[i], idx));
         }
     }
 
@@ -1405,59 +1563,67 @@ void ServoComponent::TemperatureTimerCallback()
     joint_temperature_pub_->publish(msg);
 }
 
-bool ServoComponent::IsValidServoId(int32_t id) const
+int ServoComponent::FindJointIndexById(int32_t id) const
 {
-    return id >= MIN_SERVO_ID && id <= MAX_SERVO_ID;
+    for (size_t i = 0; i < joints_.size(); ++i)
+    {
+        if (static_cast<int32_t>(joints_[i].id) == id)
+        {
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
 }
 
 bool ServoComponent::IsValidPosition(
-    double deg,
+    double rad,
     int joint_index) const
 {
-    if (joint_index < 0 || joint_index >= DXL_ID_COUNT)
+    if (joint_index < 0 || joint_index >= static_cast<int>(joints_.size()))
     {
         return false;
     }
 
-    return std::isfinite(deg) &&
-           deg >= POSITION_MIN_DEG &&
-           deg <= POSITION_MAX_DEG;
+    return std::isfinite(rad) &&
+           rad >= joints_[joint_index].min_position_rad &&
+           rad <= joints_[joint_index].max_position_rad;
 }
 
-double ServoComponent::PulsesPerDegree(int joint_index) const
+double ServoComponent::PulsesPerRad(int joint_index) const
 {
-    if (joint_index < 0 || joint_index >= DXL_ID_COUNT)
+    if (joint_index < 0 || joint_index >= static_cast<int>(joints_.size()))
     {
         return 0.0;
     }
 
-    return motor_types_[joint_index] == MotorType::PH54
-        ? PULSES_PER_DEG_PH54
-        : PULSES_PER_DEG_PH42;
+    return joints_[joint_index].model == 54
+        ? PULSES_PER_RAD_PH54
+        : PULSES_PER_RAD_PH42;
 }
 
-double ServoComponent::WrapDegrees(double degrees) const
+double ServoComponent::WrapRadians(double rad) const
 {
-    if (!std::isfinite(degrees))
+    if (!std::isfinite(rad))
     {
         return 0.0;
     }
 
-    degrees = std::fmod(degrees + 180.0, 360.0);
+    constexpr double TWO_PI = 2.0 * PI;
+    rad = std::fmod(rad + PI, TWO_PI);
 
-    if (degrees < 0.0)
+    if (rad < 0.0)
     {
-        degrees += 360.0;
+        rad += TWO_PI;
     }
 
-    return degrees - 180.0;
+    return rad - PI;
 }
 
-int32_t ServoComponent::DegToPulse(
-    double deg,
+int32_t ServoComponent::RadToPulse(
+    double rad,
     int joint_index) const
 {
-    const double factor = PulsesPerDegree(joint_index);
+    const double factor = PulsesPerRad(joint_index);
 
     if (factor <= 0.0)
     {
@@ -1465,9 +1631,9 @@ int32_t ServoComponent::DegToPulse(
     }
 
     const double pulse =
-        deg *
+        (rad + joints_[joint_index].zero_offset_rad) *
         factor *
-        static_cast<double>(joint_direction_[joint_index]);
+        static_cast<double>(joints_[joint_index].direction);
 
     if (pulse > static_cast<double>(std::numeric_limits<int32_t>::max()))
     {
@@ -1482,39 +1648,44 @@ int32_t ServoComponent::DegToPulse(
     return static_cast<int32_t>(std::lround(pulse));
 }
 
-double ServoComponent::PulseToDeg(
+double ServoComponent::PulseToRad(
     int32_t pulse,
     int joint_index) const
 {
-    const double factor = PulsesPerDegree(joint_index);
+    const double factor = PulsesPerRad(joint_index);
 
     if (factor <= 0.0)
     {
         return 0.0;
     }
 
-    const double degrees =
+    const double rad =
         static_cast<double>(pulse) /
         factor *
-        static_cast<double>(joint_direction_[joint_index]);
+        static_cast<double>(joints_[joint_index].direction) -
+        joints_[joint_index].zero_offset_rad;
 
-    return WrapDegrees(degrees);
+    if (joint_modes_[joint_index] == EXTENDED_POSITION_MODE)
+    {
+        return rad;
+    }
+    return WrapRadians(rad);
 }
 
-int32_t ServoComponent::RpmToVelocityUnit(
-    double rpm,
+int32_t ServoComponent::RadSToVelocityUnit(
+    double rad_s,
     int joint_index) const
 {
-    if (joint_index < 0 || joint_index >= DXL_ID_COUNT ||
-        !std::isfinite(rpm))
+    if (joint_index < 0 || joint_index >= static_cast<int>(joints_.size()) ||
+        !std::isfinite(rad_s))
     {
         return 0;
     }
 
     const double unit =
-        rpm /
-        VELOCITY_RPM_PER_UNIT *
-        static_cast<double>(joint_direction_[joint_index]);
+        rad_s /
+        VELOCITY_RAD_S_PER_UNIT *
+        static_cast<double>(joints_[joint_index].direction);
 
     if (unit > static_cast<double>(std::numeric_limits<int32_t>::max()))
     {
@@ -1529,18 +1700,32 @@ int32_t ServoComponent::RpmToVelocityUnit(
     return static_cast<int32_t>(std::lround(unit));
 }
 
-double ServoComponent::VelocityUnitToRpm(
+double ServoComponent::VelocityUnitToRadS(
     int32_t unit,
     int joint_index) const
 {
-    if (joint_index < 0 || joint_index >= DXL_ID_COUNT)
+    if (joint_index < 0 || joint_index >= static_cast<int>(joints_.size()))
     {
         return 0.0;
     }
 
     return static_cast<double>(unit) *
-           VELOCITY_RPM_PER_UNIT *
-           static_cast<double>(joint_direction_[joint_index]);
+           VELOCITY_RAD_S_PER_UNIT *
+           static_cast<double>(joints_[joint_index].direction);
+}
+
+double ServoComponent::RawCurrentToAmpere(
+    int16_t raw,
+    int joint_index) const
+{
+    if (joint_index < 0 || joint_index >= static_cast<int>(joints_.size()))
+    {
+        return 0.0;
+    }
+
+    return static_cast<double>(raw) *
+           CURRENT_A_PER_UNIT *
+           static_cast<double>(joints_[joint_index].direction);
 }
 
 }  // namespace servo_driver

@@ -41,9 +41,7 @@ ServoModule::ServoModule(const rclcpp::Node::SharedPtr& node)
     get_joint_client_ = node_->create_client<msgs::srv::GetJoint>(
         "/servo/get_joint", rmw_qos_profile_services_default, cb_group_); 
 
-    RCLCPP_INFO(node_->get_logger(), "ServoModule initialized with new API using Degrees and RPM.");
-
-    RCLCPP_INFO(node_->get_logger(), "ServoModule initialized with new API (Degrees/RPM/mA).");
+    RCLCPP_INFO(node_->get_logger(), "ServoModule initialized (rad, rad/s, A).");
 }
 
 ServoModule::~ServoModule() {
@@ -55,44 +53,46 @@ ServoModule::~ServoModule() {
 
 void ServoModule::FeedbackCallback(const msgs::msg::JointFeedback::SharedPtr msg) {
     std::lock_guard<std::mutex> lock(data_mutex_);
-    
-    // Ensure the data size matches the expected number of servos
-    if (static_cast<int>(msg->position.size()) == kServoCount) {
-        for (int i = 0; i < kServoCount; ++i) {
-            cached_positions_[i] = msg->position[i];   // Already in degrees
-            cached_velocities_[i] = msg->velocity[i];  // Already in RPM
-            cached_currents_[i] = msg->current[i];     // Already in mA
-        }
-        feedback_received_ = true;
-    } else {
-        RCLCPP_WARN(node_->get_logger(), "Mismatched feedback size: expected %d, got %zu", 
-                    kServoCount, msg->position.size());
+
+    const size_t n = std::min({
+        static_cast<size_t>(kServoCount),
+        msg->position.size(),
+        msg->velocity.size(),
+        msg->current.size()
+    });
+    if (n == 0) {
+        return;
     }
+    for (size_t i = 0; i < n; ++i) {
+        cached_positions_[i] = msg->position[i];   // rad
+        cached_velocities_[i] = msg->velocity[i];  // rad/s
+        cached_currents_[i] = msg->current[i];     // A
+    }
+    feedback_received_ = true;
 }
 
 void ServoModule::TemperatureCallback(const std_msgs::msg::Float32MultiArray::SharedPtr msg) {
     std::lock_guard<std::mutex> lock(data_mutex_);
-    
-    if (static_cast<int>(msg->data.size()) == kServoCount) {
-        for (int i = 0; i < kServoCount; ++i) {
-            cached_temperatures_[i] = static_cast<double>(msg->data[i]);
-        }
+
+    const size_t n = std::min(static_cast<size_t>(kServoCount), msg->data.size());
+    for (size_t i = 0; i < n; ++i) {
+        cached_temperatures_[i] = static_cast<double>(msg->data[i]);
     }
 }
 
 // Command methods (publishers)
 
-void ServoModule::SetJointPosition(const std::array<double, kServoCount>& positions_deg) {
+void ServoModule::SetJointPosition(const std::array<double, kServoCount>& positions_rad) {
     auto msg = std::make_shared<msgs::msg::SetPosition>();
     msg->header.stamp = node_->now();
-    msg->positions.assign(positions_deg.begin(), positions_deg.end());
+    msg->positions.assign(positions_rad.begin(), positions_rad.end());
     position_pub_->publish(*msg);
 }
 
-void ServoModule::SetVelocity(const std::array<double, kServoCount>& velocities_rpm) {
+void ServoModule::SetVelocity(const std::array<double, kServoCount>& velocities_rad_s) {
     auto msg = std::make_shared<msgs::msg::SetVelocity>();
     msg->header.stamp = node_->now();
-    msg->velocities.assign(velocities_rpm.begin(), velocities_rpm.end());
+    msg->velocities.assign(velocities_rad_s.begin(), velocities_rad_s.end());
     velocity_pub_->publish(*msg);
 }
 

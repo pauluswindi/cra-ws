@@ -28,18 +28,18 @@ public:
     ~ServoModule();
 
     //Command Methods (Publishers)
-    void SetJointPosition(const std::array<double, kServoCount>& positions_deg);
-    void SetVelocity(const std::array<double, kServoCount>& velocities_rpm);
+    void SetJointPosition(const std::array<double, kServoCount>& positions_rad);
+    void SetVelocity(const std::array<double, kServoCount>& velocities_rad_s);
     
     //Mode & Torque Control (Services)
     bool SetTorque(uint8_t id, bool enable);
     bool SetOperatingMode(uint8_t id, uint8_t mode);
 
     //Feedback Methods (From Subscription - Fast & Non-blocking)
-    double GetJointPosition(uint8_t id); // Returns degrees
-    double GetJointVelocity(uint8_t id); // Returns RPM
-    double GetJointCurrent(uint8_t id);  // Returns mA
-    double GetJointTemperature(uint8_t id); // Returns Celsius
+    double GetJointPosition(uint8_t id); // rad
+    double GetJointVelocity(uint8_t id); // rad/s
+    double GetJointCurrent(uint8_t id);  // A
+    double GetJointTemperature(uint8_t id); // Celsius
 
     std::array<double, kServoCount> GetAllJointPositions();
     std::array<double, kServoCount> GetAllJointVelocities();

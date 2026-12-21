@@ -13,37 +13,37 @@ RobotInitializer::RobotInitializer(
 }
 
 void RobotInitializer::SetAcceleration(
-    double acceleration_rpm_per_sec)
+    double acceleration_rad_s2)
 {
-    if (!std::isfinite(acceleration_rpm_per_sec) ||
-        acceleration_rpm_per_sec <= 0.0)
+    if (!std::isfinite(acceleration_rad_s2) ||
+        acceleration_rad_s2 <= 0.0)
     {
         RCLCPP_WARN(
             servo_module_->GetLogger(),
-            "Invalid acceleration %.3f RPM/s. "
-            "Acceleration remains %.3f RPM/s.",
-            acceleration_rpm_per_sec,
-            acceleration_rpm_per_sec_);
+            "Invalid acceleration %.3f rad/s^2. "
+            "Acceleration remains %.3f rad/s^2.",
+            acceleration_rad_s2,
+            acceleration_rad_s2_);
         return;
     }
 
-    acceleration_rpm_per_sec_ = acceleration_rpm_per_sec;
+    acceleration_rad_s2_ = acceleration_rad_s2;
 
     RCLCPP_INFO(
         servo_module_->GetLogger(),
-        "Velocity acceleration set to %.3f RPM/s.",
-        acceleration_rpm_per_sec_);
+        "Velocity acceleration set to %.3f rad/s^2.",
+        acceleration_rad_s2_);
 }
 
 double RobotInitializer::GetAcceleration() const
 {
-    return acceleration_rpm_per_sec_;
+    return acceleration_rad_s2_;
 }
 
-void RobotInitializer::SetVelocity(double rpm)
+void RobotInitializer::SetVelocity(double rad_s)
 {
     std::array<double, kServoCount> velocity{};
-    velocity.fill(rpm);
+    velocity.fill(rad_s);
 
     servo_module_->SetVelocity(velocity);
 }
@@ -52,7 +52,7 @@ void RobotInitializer::StopVelocity()
 {
     RCLCPP_INFO(
         servo_module_->GetLogger(),
-        "Setting ID 0 and ID 1 velocity to 0 RPM.");
+        "Setting ID 0 and ID 1 velocity to 0 rad/s.");
 
     for (int i = 0; i < 10 && rclcpp::ok(); ++i)
     {
@@ -62,75 +62,75 @@ void RobotInitializer::StopVelocity()
 }
 
 void RobotInitializer::RampVelocity(
-    double start_rpm,
-    double target_rpm)
+    double start_rad_s,
+    double target_rad_s)
 {
     if (!rclcpp::ok()) {
         return;
     }
 
-    if (!std::isfinite(start_rpm) ||
-        !std::isfinite(target_rpm))
+    if (!std::isfinite(start_rad_s) ||
+        !std::isfinite(target_rad_s))
     {
         RCLCPP_ERROR(
             servo_module_->GetLogger(),
             "Invalid velocity value. "
             "start=%.3f target=%.3f",
-            start_rpm,
-            target_rpm);
+            start_rad_s,
+            target_rad_s);
 
         return;
     }
 
-    if (start_rpm == target_rpm)
+    if (start_rad_s == target_rad_s)
     {
-        SetVelocity(target_rpm);
+        SetVelocity(target_rad_s);
         return;
     }
 
     const double step =
-        acceleration_rpm_per_sec_ * 0.05;
+        acceleration_rad_s2_ * 0.05;
 
     if (step <= 0.0)
     {
         RCLCPP_ERROR(
             servo_module_->GetLogger(),
-            "Invalid acceleration value: %.3f RPM/s.",
-            acceleration_rpm_per_sec_);
+            "Invalid acceleration value: %.3f rad/s^2.",
+            acceleration_rad_s2_);
 
         return;
     }
 
-    double current_rpm = start_rpm;
+    double current_rad_s = start_rad_s;
 
     const double direction =
-        target_rpm > start_rpm ? 1.0 : -1.0;
+        target_rad_s > start_rad_s ? 1.0 : -1.0;
 
     RCLCPP_INFO(
         servo_module_->GetLogger(),
-        "Ramp velocity %.2f -> %.2f RPM "
-        "with acceleration %.2f RPM/s.",
-        start_rpm,
-        target_rpm,
-        acceleration_rpm_per_sec_);
+        "Ramp velocity %.2f -> %.2f rad/s "
+        "with acceleration %.2f rad/s^2.",
+        start_rad_s,
+        target_rad_s,
+        acceleration_rad_s2_);
 
     while (rclcpp::ok())
     {
         const double remaining =
-            std::abs(target_rpm - current_rpm);
+            std::abs(target_rad_s - current_rad_s);
 
         if (remaining <= step)
         {
-            current_rpm = target_rpm;
+            current_rad_s = target_rad_s;
         }
         else
         {
-            current_rpm += direction * step;
+            current_rad_s += direction * step;
         }
 
-        SetVelocity(current_rpm);
+        SetVelocity(current_rad_s);
 
-        if (current_rpm == target_rpm)
+        if (current_rad_s == target_rad_s)
         {
             break;
         }
@@ -140,7 +140,7 @@ void RobotInitializer::RampVelocity(
 }
 
 void RobotInitializer::HoldVelocity(
-    double rpm,
+    double rad_s,
     std::chrono::seconds duration)
 {
     if (!rclcpp::ok()) {
@@ -149,8 +149,8 @@ void RobotInitializer::HoldVelocity(
 
     RCLCPP_INFO(
         servo_module_->GetLogger(),
-        "Holding ID 0 / ID 1 at %.2f RPM for %ld seconds.",
-        rpm,
+        "Holding ID 0 / ID 1 at %.2f rad/s for %ld seconds.",
+        rad_s,
         duration.count());
 
     const auto start_time =
@@ -160,7 +160,7 @@ void RobotInitializer::HoldVelocity(
         rclcpp::ok() &&
         std::chrono::steady_clock::now() - start_time < duration)
     {
-        SetVelocity(rpm);
+        SetVelocity(rad_s);
 
         std::this_thread::sleep_for(kCommandPeriod);
     }
@@ -191,8 +191,8 @@ void RobotInitializer::PosRobotInit()
 
     RCLCPP_INFO(
         servo_module_->GetLogger(),
-        "  Acceleration  : %.2f RPM/s",
-        acceleration_rpm_per_sec_);
+        "  Acceleration  : %.2f rad/s^2",
+        acceleration_rad_s2_);
 
     RCLCPP_INFO(
         servo_module_->GetLogger(),
@@ -251,14 +251,14 @@ void RobotInitializer::PosRobotInit()
         servo_module_->GetLogger(),
         "Starting positive velocity test.");
 
-    RampVelocity(0.0, 1.0);
-    HoldVelocity(1.0, kVelocityHoldTime);
+    RampVelocity(0.0, 0.10);
+    HoldVelocity(0.10, kVelocityHoldTime);
 
-    RampVelocity(1.0, 2.0);
-    HoldVelocity(2.0, kVelocityHoldTime);
+    RampVelocity(0.10, 0.20);
+    HoldVelocity(0.20, kVelocityHoldTime);
 
-    RampVelocity(2.0, 3.0);
-    HoldVelocity(3.0, kVelocityHoldTime);
+    RampVelocity(0.20, 0.30);
+    HoldVelocity(0.30, kVelocityHoldTime);
 
     if (!rclcpp::ok()) {
         StopVelocity();
@@ -267,15 +267,15 @@ void RobotInitializer::PosRobotInit()
 
     RCLCPP_INFO(
         servo_module_->GetLogger(),
-        "Returning from +3 RPM to 0 RPM.");
+        "Returning from +0.30 rad/s to 0 rad/s.");
 
-    RampVelocity(3.0, 2.0);
-    HoldVelocity(2.0, kVelocityHoldTime);
+    RampVelocity(0.30, 0.20);
+    HoldVelocity(0.20, kVelocityHoldTime);
 
-    RampVelocity(2.0, 1.0);
-    HoldVelocity(1.0, kVelocityHoldTime);
+    RampVelocity(0.20, 0.10);
+    HoldVelocity(0.10, kVelocityHoldTime);
 
-    RampVelocity(1.0, 0.0);
+    RampVelocity(0.10, 0.0);
 
     StopVelocity();
 
@@ -291,14 +291,14 @@ void RobotInitializer::PosRobotInit()
         servo_module_->GetLogger(),
         "Starting negative velocity test.");
 
-    RampVelocity(0.0, -1.0);
-    HoldVelocity(-1.0, kVelocityHoldTime);
+    RampVelocity(0.0, -0.10);
+    HoldVelocity(-0.10, kVelocityHoldTime);
 
-    RampVelocity(-1.0, -2.0);
-    HoldVelocity(-2.0, kVelocityHoldTime);
+    RampVelocity(-0.10, -0.20);
+    HoldVelocity(-0.20, kVelocityHoldTime);
 
-    RampVelocity(-2.0, -3.0);
-    HoldVelocity(-3.0, kVelocityHoldTime);
+    RampVelocity(-0.20, -0.30);
+    HoldVelocity(-0.30, kVelocityHoldTime);
 
     if (!rclcpp::ok()) {
         StopVelocity();
@@ -307,15 +307,15 @@ void RobotInitializer::PosRobotInit()
 
     RCLCPP_INFO(
         servo_module_->GetLogger(),
-        "Returning from -3 RPM to 0 RPM.");
+        "Returning from -0.30 rad/s to 0 rad/s.");
 
-    RampVelocity(-3.0, -2.0);
-    HoldVelocity(-2.0, kVelocityHoldTime);
+    RampVelocity(-0.30, -0.20);
+    HoldVelocity(-0.20, kVelocityHoldTime);
 
-    RampVelocity(-2.0, -1.0);
-    HoldVelocity(-1.0, kVelocityHoldTime);
+    RampVelocity(-0.20, -0.10);
+    HoldVelocity(-0.10, kVelocityHoldTime);
 
-    RampVelocity(-1.0, 0.0);
+    RampVelocity(-0.10, 0.0);
 
     StopVelocity();
 
@@ -329,7 +329,7 @@ void RobotInitializer::PosRobotInit()
 
     RCLCPP_INFO(
         servo_module_->GetLogger(),
-        "Final velocity: ID 0 = 0 RPM, ID 1 = 0 RPM.");
+        "Final velocity: ID 0 = 0 rad/s, ID 1 = 0 rad/s.");
 
     RCLCPP_INFO(
         servo_module_->GetLogger(),

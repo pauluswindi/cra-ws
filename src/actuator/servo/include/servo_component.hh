@@ -1,13 +1,13 @@
 #ifndef SERVO_COMPONENT_HH_
 #define SERVO_COMPONENT_HH_
 
-#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include "rclcpp/rclcpp.hpp"
 #include <rclcpp_components/register_node_macro.hpp>
@@ -35,33 +35,25 @@ public:
     ~ServoComponent();
 
 private:
-    enum class MotorType
+    struct JointConfig
     {
-        PH42,
-        PH54
+        std::string name;
+        uint8_t id;
+        int model;
+        uint8_t operating_mode;
+        int direction;
+        double zero_offset_rad;
+        double min_position_rad;
+        double max_position_rad;
+        double max_velocity_rad_s;
     };
 
-    static constexpr char DXL_PORT_NAME[] = "/dev/ttyUSB1";
-    static constexpr int DXL_BAUDRATE = 4000000;
-    static constexpr float DXL_PROTOCOL_VERSION = 2.0f;
-
-    static constexpr int DXL_ID_COUNT = 2;
-    static constexpr std::array<uint8_t, DXL_ID_COUNT> dxl_ids_ = {0, 1};
-    static constexpr std::array<MotorType, DXL_ID_COUNT> motor_types_ = {
-        MotorType::PH42,
-        MotorType::PH54
-    };
-
-    static constexpr std::array<int, DXL_ID_COUNT> joint_direction_ = {
-        1,
-        1
-    };
-
-    static constexpr double POSITION_MIN_DEG = -180.0;
-    static constexpr double POSITION_MAX_DEG = 180.0;
-
+    static constexpr uint8_t CURRENT_MODE = 0;
     static constexpr uint8_t VELOCITY_MODE = 1;
     static constexpr uint8_t POSITION_MODE = 3;
+    static constexpr uint8_t EXTENDED_POSITION_MODE = 4;
+
+    static constexpr double PI = 3.14159265358979323846;
 
     static constexpr uint16_t ADDR_OPERATING_MODE = 11;
     static constexpr uint16_t ADDR_TORQUE_ENABLE = 512;
@@ -84,21 +76,19 @@ private:
         ADDR_PRESENT_TEMPERATURE;
     static constexpr uint16_t SYNC_READ_TEMP_LENGTH = 1;
 
-    static constexpr double PULSES_PER_DEG_PH42 = 303750.0 / 180.0;
-    static constexpr double PULSES_PER_DEG_PH54 = 501923.0 / 180.0;
+    static constexpr double PULSES_PER_RAD_PH42 = 303750.0 / PI;
+    static constexpr double PULSES_PER_RAD_PH54 = 501923.0 / PI;
 
-    static constexpr double VELOCITY_RPM_PER_UNIT = 0.01;
+    static constexpr double VELOCITY_RAD_S_PER_UNIT = 0.01 * 2.0 * PI / 60.0;
+    static constexpr double CURRENT_A_PER_UNIT = 0.001;
 
     static constexpr uint8_t BUS_WATCHDOG_TICKS = 100;
     static constexpr int BUS_WATCHDOG_TIMEOUT_MS = 2000;
     static constexpr int VELOCITY_COMMAND_TIMEOUT_MS = 250;
-    static constexpr int FEEDBACK_PERIOD_MS = 100;
     static constexpr int TEMPERATURE_PERIOD_MS = 1000;
     static constexpr uint8_t TEMPERATURE_WARNING_C = 70;
 
-    static constexpr int MIN_SERVO_ID = 0;
-    static constexpr int MAX_SERVO_ID = 1;
-
+    bool LoadParameters();
     void Init();
     void InitTimerCallback();
     bool InitializeDynamixel();
@@ -114,10 +104,8 @@ private:
     bool EnableTorque(uint8_t id, bool enable);
     bool SwitchOperatingMode(uint8_t id, uint8_t mode);
 
-    bool WriteJointPositions(
-        const std::array<int32_t, DXL_ID_COUNT> & pulses);
-    bool WriteJointVelocities(
-        const std::array<int32_t, DXL_ID_COUNT> & velocities);
+    bool WriteJointPositions(const std::vector<int32_t> & pulses);
+    bool WriteJointVelocities(const std::vector<int32_t> & velocities);
 
     bool ReadJointFeedback();
     bool ReadJointTemperatures();
@@ -142,17 +130,18 @@ private:
         const std::shared_ptr<msgs::srv::SetOperatingMode::Request> request,
         const std::shared_ptr<msgs::srv::SetOperatingMode::Response> response);
 
-    bool IsValidServoId(int32_t id) const;
-    bool IsValidPosition(double deg, int joint_index) const;
+    int FindJointIndexById(int32_t id) const;
+    bool IsValidPosition(double rad, int joint_index) const;
 
-    double PulsesPerDegree(int joint_index) const;
-    double WrapDegrees(double degrees) const;
+    double PulsesPerRad(int joint_index) const;
+    double WrapRadians(double rad) const;
 
-    int32_t DegToPulse(double deg, int joint_index) const;
-    double PulseToDeg(int32_t pulse, int joint_index) const;
+    int32_t RadToPulse(double rad, int joint_index) const;
+    double PulseToRad(int32_t pulse, int joint_index) const;
 
-    int32_t RpmToVelocityUnit(double rpm, int joint_index) const;
-    double VelocityUnitToRpm(int32_t unit, int joint_index) const;
+    int32_t RadSToVelocityUnit(double rad_s, int joint_index) const;
+    double VelocityUnitToRadS(int32_t unit, int joint_index) const;
+    double RawCurrentToAmpere(int16_t raw, int joint_index) const;
 
     rclcpp::TimerBase::SharedPtr init_timer_;
     rclcpp::TimerBase::SharedPtr feedback_timer_;
@@ -180,16 +169,22 @@ private:
     dynamixel::GroupSyncRead * groupSyncReadFeedback_ = nullptr;
     dynamixel::GroupSyncRead * groupSyncReadTemperature_ = nullptr;
 
+    std::string port_name_{"/dev/ttyUSB1"};
+    int baudrate_{4000000};
+    float protocol_version_{2.0f};
+    double feedback_rate_hz_{50.0};
+
     std::atomic_bool initialized_{false};
     std::atomic_bool hardware_ready_{false};
     std::atomic_bool velocity_watchdog_stopped_{false};
-    std::atomic<uint8_t> current_operating_mode_{VELOCITY_MODE};
     std::atomic<int64_t> last_velocity_command_ns_{0};
 
-    std::array<int32_t, DXL_ID_COUNT> joint_positions_{};
-    std::array<int32_t, DXL_ID_COUNT> joint_velocities_{};
-    std::array<int16_t, DXL_ID_COUNT> joint_currents_{};
-    std::array<uint8_t, DXL_ID_COUNT> joint_temperatures_{};
+    std::vector<JointConfig> joints_;
+    std::vector<uint8_t> joint_modes_;
+    std::vector<int32_t> joint_positions_;
+    std::vector<int32_t> joint_velocities_;
+    std::vector<int16_t> joint_currents_;
+    std::vector<uint8_t> joint_temperatures_;
 
     std::mutex port_mutex_;
     std::mutex state_mutex_;
