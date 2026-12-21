@@ -1,0 +1,83 @@
+# ==============================================================================
+# KONFIGURASI PIPELINE FEEDBACK (feedback_component: Tahap 1 -> 2A -> 2B)
+#
+# [Parameter Global]
+# - current_cutoff_hz  : Cutoff LPF Orde-1 arus (Hz; <=0 = bypass).
+# - velocity_cutoff_hz : Cutoff LPF Orde-1 kecepatan (Hz; <=0 = bypass).
+# - max_dt_sec         : Jeda paket maks sebelum state di-reset (s).
+# - friction_vel_scale : Skala tanh gesekan Coulomb v0 (rad/s, >0).
+# - torque_sign        : Arah torsi reaksi (-1.0 atau +1.0).
+# - static_vel_min     : Batas kecepatan kondisi diam (rad/s, >=0).
+# - debounce_sec       : Durasi konsistensi sebelum status pindah (s, >=0).
+#
+# [Parameter Per Joint (joints.<nama>)]
+# - current_offset     : Offset arus diam I0 (A).
+# - friction_coulomb   : Gesekan Coulomb Ic (A; 0.0 = nonaktif).
+# - friction_viscous   : Gesekan viscous b (A/(rad/s); 0.0 = nonaktif).
+# - current_deadband   : Lebar soft deadband arus (A; 0.0 = nonaktif).
+# - kt_effective       : Konstanta torsi efektif Kt (Nm/A, >0).
+# - tau_enter_nm       : Ambang torsi masuk kontak dari NONE (Nm, >0).
+# - tau_exit_nm        : Ambang torsi keluar ke NONE (Nm, 0..enter).
+#
+# Catatan: Mode proposal murni (Pers. 3.8-3.9): friction_coulomb=0,
+# friction_viscous=0, current_deadband=0.
+# ==============================================================================
+
+feedback_component:
+  ros__parameters:
+    current_cutoff_hz: 5.0
+    velocity_cutoff_hz: 5.0
+    max_dt_sec: 0.5
+    friction_vel_scale: 0.02
+    torque_sign: -1.0
+    static_vel_min: 0.03
+    debounce_sec: 0.04
+
+    active_joints:
+      - joint1
+      # - joint2
+      # - joint3
+      # - joint4
+      # - joint5
+
+    joints:
+      joint1:  # PH54
+        current_offset: 0.0
+        friction_coulomb: 0.0
+        friction_viscous: 0.0
+        current_deadband: 0.0
+        kt_effective: 3.50
+        tau_enter_nm: 0.40
+        tau_exit_nm: 0.20
+      joint2:  # PH42
+        current_offset: 0.0
+        friction_coulomb: 0.0
+        friction_viscous: 0.0
+        current_deadband: 0.0
+        kt_effective: 2.50
+        tau_enter_nm: 0.20
+        tau_exit_nm: 0.10
+      joint3:  # PH42
+        current_offset: 0.0
+        friction_coulomb: 0.0
+        friction_viscous: 0.0
+        current_deadband: 0.0
+        kt_effective: 2.50
+        tau_enter_nm: 0.20
+        tau_exit_nm: 0.10
+      joint4:  # PH42
+        current_offset: 0.0
+        friction_coulomb: 0.0
+        friction_viscous: 0.0
+        current_deadband: 0.0
+        kt_effective: 2.50
+        tau_enter_nm: 0.20
+        tau_exit_nm: 0.10
+      joint5:  # PH42
+        current_offset: 0.0
+        friction_coulomb: 0.0
+        friction_viscous: 0.0
+        current_deadband: 0.0
+        kt_effective: 2.50
+        tau_enter_nm: 0.20
+        tau_exit_nm: 0.10
